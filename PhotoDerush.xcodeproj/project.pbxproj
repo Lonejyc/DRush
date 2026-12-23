@@ -19,13 +19,16 @@
 		5D6811AEB687D11B2E7A1412 /* FrameCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DECE022FFC38F7B24632C0 /* FrameCache.swift */; };
 		5EB8718155EAAF6D29CE9D89 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B4AD2B2A4B1779EFD8D418 /* ContentView.swift */; };
 		7A66E77CACC1E99E9D5F3CB2 /* ImageDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 857F38E9AC3E40B97631DFAD /* ImageDecoder.swift */; };
+		83F72A74146F3B91011120C0 /* OFL-Inter.txt in Resources */ = {isa = PBXBuildFile; fileRef = A26C46DE6299B9ECC1B7551B /* OFL-Inter.txt */; };
 		8648BD975361E1AB324380C6 /* Benchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DF31D2A49322BFAE826B48 /* Benchmark.swift */; };
+		99F1D0B894742EDA9F6645AB /* OFL-SpaceGrotesk.txt in Resources */ = {isa = PBXBuildFile; fileRef = 15BB24B8BB96861B75E1098D /* OFL-SpaceGrotesk.txt */; };
 		9F1C06BF08CBC001BA5D67DB /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF61499CA2048856A718BF93 /* PhotoView.swift */; };
 		CA9E7C3C31F835647F8DB87B /* Inter.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8452DE94E5F1A0BB60A61705 /* Inter.ttf */; };
 		E4DC6BF675A78B0C77A8EC15 /* Viewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24BD483FA6B8DCF413B9B8B /* Viewer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		15BB24B8BB96861B75E1098D /* OFL-SpaceGrotesk.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-SpaceGrotesk.txt"; sourceTree = "<group>"; };
 		18B4AD2B2A4B1779EFD8D418 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		3A950FB623948EAC3DEE83D1 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		425AFF44ECA83BB7A35A4543 /* OpeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningView.swift; sourceTree = "<group>"; };
@@ -37,6 +40,7 @@
 		857F38E9AC3E40B97631DFAD /* ImageDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDecoder.swift; sourceTree = "<group>"; };
 		A03668FA890CAB8198CCACB8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A06C155EB1620E39B09C55FA /* PhotoDerushApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDerushApp.swift; sourceTree = "<group>"; };
+		A26C46DE6299B9ECC1B7551B /* OFL-Inter.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Inter.txt"; sourceTree = "<group>"; };
 		AE1F10037011F1AA3B3CD75A /* DerushCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DerushCore; path = DerushCore; sourceTree = SOURCE_ROOT; };
 		BE4D7DE85F4EF0F12FDD533D /* PhotoDerush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhotoDerush.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C24BD483FA6B8DCF413B9B8B /* Viewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Viewer.swift; sourceTree = "<group>"; };
@@ -62,6 +66,8 @@
 			isa = PBXGroup;
 			children = (
 				8452DE94E5F1A0BB60A61705 /* Inter.ttf */,
+				A26C46DE6299B9ECC1B7551B /* OFL-Inter.txt */,
+				15BB24B8BB96861B75E1098D /* OFL-SpaceGrotesk.txt */,
 				816065AAE45613C4FE3A4BBD /* SpaceGrotesk.ttf */,
 			);
 			path = Fonts;
@@ -180,6 +186,8 @@
 			files = (
 				0FB0DEE3FD415C77F12B7B85 /* Assets.xcassets in Resources */,
 				CA9E7C3C31F835647F8DB87B /* Inter.ttf in Resources */,
+				83F72A74146F3B91011120C0 /* OFL-Inter.txt in Resources */,
+				99F1D0B894742EDA9F6645AB /* OFL-SpaceGrotesk.txt in Resources */,
 				31737E65D91E8FBEA950C92B /* SpaceGrotesk.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
