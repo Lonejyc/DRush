@@ -17,7 +17,7 @@ final class FrameCache {
     @ObservationIgnored private var wanted: [Key] = []
     @ObservationIgnored private var reading: Set<URL> = []
     @ObservationIgnored private var decoding: Set<Key> = []
-    @ObservationIgnored private var unreadable: Set<URL> = []
+    private var unreadable: Set<URL> = []
     @ObservationIgnored private let screenPixelSize: Int
     private static let concurrentDecodes = 3
 
@@ -27,6 +27,17 @@ final class FrameCache {
 
     func frame(_ url: URL, _ level: PreloadPlan.Level) -> Frame? {
         frames[Key(url: url, level: level)]
+    }
+
+    func isUnreadable(_ url: URL) -> Bool {
+        unreadable.contains(url)
+    }
+
+    /// Oublie tout, avant une nouvelle session.
+    func reset() {
+        frames = [:]
+        files = [:]
+        unreadable = []
     }
 
     func update(urls: [URL], current: Int, direction: Int) {

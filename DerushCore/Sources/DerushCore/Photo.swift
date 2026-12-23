@@ -38,6 +38,32 @@ public struct Day: Hashable, Comparable, Sendable, CustomStringConvertible {
     }
 }
 
+/// Réglages de prise de vue, déjà mis en forme pour l'affichage.
+public struct ShotInfo: Hashable, Sendable {
+    public var shutter: String?
+    public var aperture: String?
+    public var iso: String?
+    public var focalLength: String?
+
+    public init(exposureTime: Double? = nil, fNumber: Double? = nil, iso: Int? = nil, focalLength: Double? = nil) {
+        shutter = exposureTime.flatMap { time in
+            guard time > 0 else { return nil }
+            return time < 1 ? "1/\(Int((1 / time).rounded())) s" : "\(Self.number(time)) s"
+        }
+        aperture = fNumber.map { "f/\(Self.number($0))" }
+        self.iso = iso.map { "ISO \($0)" }
+        self.focalLength = focalLength.map { "\(Self.number($0)) mm" }
+    }
+
+    public var summary: String {
+        [shutter, aperture, iso, focalLength].compactMap { $0 }.joined(separator: "  ·  ")
+    }
+
+    private static func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "fr_FR")))
+    }
+}
+
 /// Un JPG et le RAF de même nom dans le même dossier.
 public struct Photo: Identifiable, Hashable, Sendable {
     /// Chemin relatif à la carte, sans extension, par exemple `DCIM/100_FUJI/DSCF0001`.
@@ -46,6 +72,19 @@ public struct Photo: Identifiable, Hashable, Sendable {
     public let raf: FileInfo?
     /// Date EXIF de prise de vue, à défaut date du fichier. Format `AAAA:MM:JJ HH:MM:SS`.
     public let takenAt: String
+    public let info: ShotInfo
+
+    public init(id: String, jpg: FileInfo, raf: FileInfo?, takenAt: String, info: ShotInfo = ShotInfo()) {
+        self.id = id
+        self.jpg = jpg
+        self.raf = raf
+        self.takenAt = takenAt
+        self.info = info
+    }
+
+    public func allows(_ decision: Decision) -> Bool {
+        decision != .keepJPGAndRAF || raf != nil
+    }
 
     public var day: Day {
         let parts = takenAt.prefix(10).split(separator: ":").compactMap { Int($0) }

@@ -27,6 +27,7 @@ final class PhotoNSView: NSView {
     private var url: URL?
     private var frameShown: Frame?
     private var zoomCenter: CGPoint?
+    private var mouseDownAt = CGPoint.zero
     private var dragged = false
 
     init(viewer: Viewer) {
@@ -44,7 +45,7 @@ final class PhotoNSView: NSView {
 
     func render(url: URL?, screen: Frame?, full: Frame?, zoomCenter: CGPoint?) {
         let frame = zoomCenter == nil ? screen ?? full : full
-        guard let frame else {
+        guard let frame, let url else {
             if url == nil { imageLayer.contents = nil }
             return
         }
@@ -55,7 +56,7 @@ final class PhotoNSView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock { [viewer] in
-            MainActor.assumeIsolated { viewer.didDisplay() }
+            MainActor.assumeIsolated { viewer.didDisplay(url) }
         }
         imageLayer.contents = frame.surface
         place(frame)
@@ -120,22 +121,29 @@ final class PhotoNSView: NSView {
         case .leftArrow: viewer.show(viewer.index - 1)
         case .rightArrow: viewer.show(viewer.index + 1)
         default:
-            if event.charactersIgnoringModifiers?.lowercased() == "z" {
-                viewer.toggleZoom()
-            } else {
-                super.keyDown(with: event)
+            // Une touche maintenue ne doit pas enchaîner les choix.
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "j" where !event.isARepeat: viewer.decide(.keepJPG)
+            case "r" where !event.isARepeat: viewer.decide(.keepJPGAndRAF)
+            case "x" where !event.isARepeat: viewer.decide(.delete)
+            case "z": viewer.toggleZoom()
+            default: super.keyDown(with: event)
             }
         }
     }
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        mouseDownAt = event.locationInWindow
         dragged = false
     }
 
     override func mouseDragged(with event: NSEvent) {
-        dragged = true
-        guard zoomCenter != nil, imageLayer.frame.width > 0 else { return }
+        // Un clic au trackpad bouge souvent d'un ou deux points.
+        let distance = hypot(
+            event.locationInWindow.x - mouseDownAt.x, event.locationInWindow.y - mouseDownAt.y)
+        dragged = dragged || distance > 3
+        guard dragged, zoomCenter != nil, imageLayer.frame.width > 0 else { return }
         // Repartir de la position affichée évite une zone morte sur les bords.
         let rect = imageLayer.frame
         viewer.zoomCenter = CGPoint(

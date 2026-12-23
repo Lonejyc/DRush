@@ -65,3 +65,20 @@ import Testing
         try CardScanner.scan(root: URL(filePath: "/Volumes/inexistant-derush"))
     }
 }
+
+@Test func shotInfoIsReadable() {
+    let info = ShotInfo(exposureTime: 1.0 / 250, fNumber: 2.8, iso: 400, focalLength: 23)
+    #expect(info.summary == "1/250 s  ·  f/2,8  ·  ISO 400  ·  23 mm")
+    #expect(ShotInfo(exposureTime: 2).summary == "2 s")
+}
+
+@Test func keepingRAFNeedsARAF() throws {
+    let card = try TemporaryCard()
+    defer { card.remove() }
+    try card.add("DCIM/100_FUJI/A.JPG")
+
+    let photo = try #require(try CardScanner.scan(root: card.root).photos.first)
+
+    #expect(!photo.allows(.keepJPGAndRAF))
+    #expect(photo.allows(.keepJPG) && photo.allows(.delete))
+}

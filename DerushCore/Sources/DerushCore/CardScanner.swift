@@ -76,20 +76,30 @@ public enum CardScanner {
 
         let photos = try jpgs.map { key, url in
             let jpg = try FileInfo(url: url)
+            let exif = exif(url)
             return Photo(
                 id: key, jpg: jpg, raf: try rafs[key].map { try FileInfo(url: $0) },
-                takenAt: captureDate(url) ?? format(jpg.modified))
+                takenAt: captureDate(exif) ?? format(jpg.modified),
+                info: ShotInfo(
+                    exposureTime: exif[kCGImagePropertyExifExposureTime] as? Double,
+                    fNumber: exif[kCGImagePropertyExifFNumber] as? Double,
+                    iso: (exif[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first,
+                    focalLength: exif[kCGImagePropertyExifFocalLength] as? Double))
         }
         return ScanResult(
             photos: photos.sorted { ($0.takenAt, $0.id) < ($1.takenAt, $1.id) },
             orphanRAFCount: rafs.keys.count { jpgs[$0] == nil })
     }
 
-    private static func captureDate(_ url: URL) -> String? {
+    private static func exif(_ url: URL) -> [CFString: Any] {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-            let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
-            let date = exif[kCGImagePropertyExifDateTimeOriginal] as? String,
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { return [:] }
+        return properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
+    }
+
+    private static func captureDate(_ exif: [CFString: Any]) -> String? {
+        guard let date = exif[kCGImagePropertyExifDateTimeOriginal] as? String,
             // Un appareil jamais mis à l'heure peut écrire une date vide.
             date.prefix(10).split(separator: ":").compactMap({ Int($0) }).count == 3
         else { return nil }

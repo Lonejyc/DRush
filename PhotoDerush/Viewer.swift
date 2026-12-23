@@ -1,11 +1,14 @@
 import AppKit
+import DerushCore
 import Observation
 import os
 
-/// Photo courante et zoom.
+/// Photo courante, zoom et choix.
 @MainActor @Observable
 final class Viewer {
-    private(set) var urls: [URL] = []
+    private(set) var photos: [Photo] = []
+    private(set) var destination: URL?
+    private(set) var decisions: [String: Decision] = [:]
     private(set) var index = 0
     /// Point de l'image (0...1, origine en bas à gauche) centré à 100 %. nil : image ajustée.
     var zoomCenter: CGPoint? {
@@ -14,6 +17,10 @@ final class Viewer {
         }
     }
     let cache: FrameCache
+
+    /// Dernière photo réellement affichée : on ne choisit pas pour une photo qu'on n'a pas vue.
+    @ObservationIgnored private var displayedURL: URL?
+    @ObservationIgnored private var urls: [URL] = []
 
     /// Appelé avec la durée entre une demande (navigation, zoom) et son affichage.
     @ObservationIgnored var onDisplayed: ((Duration) -> Void)?
@@ -29,11 +36,17 @@ final class Viewer {
         cache = FrameCache(screenPixelSize: Int(size))
     }
 
-    var url: URL? { urls.indices.contains(index) ? urls[index] : nil }
+    var photo: Photo? { photos.indices.contains(index) ? photos[index] : nil }
+    var url: URL? { photo?.jpg.url }
 
-    func open(_ urls: [URL]) {
-        self.urls = urls
+    func open(_ photos: [Photo], destination: URL? = nil) {
+        self.photos = photos
+        self.destination = destination
+        urls = photos.map(\.jpg.url)
+        decisions = [:]
+        displayedURL = nil
         index = 0
+        cache.reset()
         zoomCenter = nil
         startTiming()
         cache.update(urls: urls, current: 0, direction: 1)
@@ -48,6 +61,13 @@ final class Viewer {
         cache.update(urls: urls, current: index, direction: direction)
     }
 
+    /// Enregistre le choix puis passe à la photo suivante.
+    func decide(_ decision: Decision) {
+        guard let photo, photo.allows(decision), displayedURL == photo.jpg.url else { return }
+        decisions[photo.id] = decision
+        show(index + 1)
+    }
+
     func toggleZoom() {
         zoomCenter = zoomCenter == nil ? CGPoint(x: 0.5, y: 0.5) : nil
     }
@@ -59,8 +79,9 @@ final class Viewer {
     }
 
     /// La vue vient de valider à l'écran ce qui était demandé.
-    func didDisplay() {
-        guard let requestedAt else { return }
+    func didDisplay(_ url: URL) {
+        displayedURL = url
+        guard url == self.url, let requestedAt else { return }
         self.requestedAt = nil
         if let signpost { signposter.endInterval("affichage", signpost) }
         signpost = nil

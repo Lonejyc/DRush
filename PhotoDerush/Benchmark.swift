@@ -1,4 +1,5 @@
 import AppKit
+import DerushCore
 
 /// `PHOTODERUSH_BENCH=liste.txt` (un chemin de JPG par ligne) : mesure les temps d'affichage
 /// puis quitte. Pas en argument : AppKit le prendrait pour un document à ouvrir.
@@ -24,9 +25,12 @@ enum Benchmark {
             return last!
         }
 
+        let photos = files.compactMap { url in
+            (try? FileInfo(url: url)).map { Photo(id: url.path, jpg: $0, raf: nil, takenAt: "") }
+        }
         NSApp.activate()
         try? await Task.sleep(for: .seconds(1))
-        report("première photo", [await measure(pause: .seconds(3)) { viewer.open(files) }])
+        report("première photo", [await measure(pause: .seconds(3)) { viewer.open(photos) }])
 
         for pause in [500, 200] {
             var forward: [Duration] = []
