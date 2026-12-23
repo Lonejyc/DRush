@@ -10,6 +10,9 @@ final class Viewer {
     private(set) var destination: URL?
     private(set) var decisions: [String: Decision] = [:]
     private(set) var index = 0
+    private(set) var comparing = false
+    /// Première photo de la paire comparée.
+    private(set) var pairStart = 0
     /// Point de l'image (0...1, origine en bas à gauche) centré à 100 %. nil : image ajustée.
     var zoomCenter: CGPoint? {
         didSet {
@@ -18,8 +21,8 @@ final class Viewer {
     }
     let cache: FrameCache
 
-    /// Dernière photo réellement affichée : on ne choisit pas pour une photo qu'on n'a pas vue.
-    @ObservationIgnored private var displayedURL: URL?
+    /// Photo réellement affichée par chaque volet : on ne choisit pas pour une photo qu'on n'a pas vue.
+    @ObservationIgnored private var displayed: [Int: URL] = [:]
     @ObservationIgnored private var urls: [URL] = []
 
     /// Appelé avec la durée entre une demande (navigation, zoom) et son affichage.
@@ -38,13 +41,16 @@ final class Viewer {
 
     var photo: Photo? { photos.indices.contains(index) ? photos[index] : nil }
     var url: URL? { photo?.jpg.url }
+    /// Une photo, ou deux en comparaison.
+    var visibleIndices: [Int] { comparing ? [pairStart, pairStart + 1] : [index] }
 
     func open(_ photos: [Photo], destination: URL? = nil) {
         self.photos = photos
         self.destination = destination
         urls = photos.map(\.jpg.url)
         decisions = [:]
-        displayedURL = nil
+        displayed = [:]
+        comparing = false
         index = 0
         cache.reset()
         zoomCenter = nil
@@ -55,17 +61,36 @@ final class Viewer {
     func show(_ newIndex: Int) {
         guard urls.indices.contains(newIndex), newIndex != index else { return }
         let direction = newIndex > index ? 1 : -1
-        zoomCenter = nil
+        let before = visibleIndices
         index = newIndex
-        startTiming()
+        // La paire glisse pour toujours contenir la photo courante.
+        if comparing { pairStart = min(max(pairStart, newIndex - 1), newIndex) }
+        // Changer de volet dans la même paire ne recharge rien et garde le zoom.
+        if visibleIndices != before {
+            zoomCenter = nil
+            startTiming()
+        }
         cache.update(urls: urls, current: index, direction: direction)
     }
 
-    /// Enregistre le choix puis passe à la photo suivante.
-    func decide(_ decision: Decision) {
-        guard let photo, photo.allows(decision), displayedURL == photo.jpg.url else { return }
+    func toggleCompare() {
+        guard photos.count > 1 else { return }
+        comparing.toggle()
+        pairStart = min(index, photos.count - 2)
+        displayed = [:]
+        zoomCenter = nil
+        startTiming()
+    }
+
+    /// Enregistre le choix pour la photo `target` (la courante par défaut) puis passe à la suivante.
+    func decide(_ decision: Decision, at target: Int? = nil) {
+        let target = target ?? index
+        guard photos.indices.contains(target) else { return }
+        let photo = photos[target]
+        guard photo.allows(decision), displayed.values.contains(photo.jpg.url) else { return }
         decisions[photo.id] = decision
-        show(index + 1)
+        show(target)
+        show(target + 1)
     }
 
     func toggleZoom() {
@@ -78,10 +103,11 @@ final class Viewer {
         signpost = signposter.beginInterval("affichage")
     }
 
-    /// La vue vient de valider à l'écran ce qui était demandé.
-    func didDisplay(_ url: URL) {
-        displayedURL = url
-        guard url == self.url, let requestedAt else { return }
+    /// Un volet vient de valider une photo à l'écran.
+    func didDisplay(_ url: URL, pane: Int) {
+        displayed[pane] = url
+        // La demande est satisfaite quand tous les volets montrent la bonne photo.
+        guard visibleIndices.enumerated().allSatisfy({ displayed[$0.offset] == urls[$0.element] }), let requestedAt else { return }
         self.requestedAt = nil
         if let signpost { signposter.endInterval("affichage", signpost) }
         signpost = nil

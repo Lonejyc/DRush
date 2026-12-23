@@ -3,14 +3,18 @@ import SwiftUI
 
 struct PhotoView: NSViewRepresentable {
     let viewer: Viewer
+    /// Photo à afficher.
+    let index: Int
+    /// 0 à gauche (ou seul), 1 à droite en comparaison.
+    var pane = 0
 
     func makeNSView(context: Context) -> PhotoNSView {
-        PhotoNSView(viewer: viewer)
+        PhotoNSView(viewer: viewer, pane: pane)
     }
 
     func updateNSView(_ view: PhotoNSView, context: Context) {
         // Lire ces valeurs ici fait suivre leurs changements par SwiftUI.
-        let url = viewer.url
+        let url = viewer.photos.indices.contains(index) ? viewer.photos[index].jpg.url : nil
         view.render(
             url: url,
             screen: url.flatMap { viewer.cache.frame($0, .screen) },
@@ -23,6 +27,7 @@ struct PhotoView: NSViewRepresentable {
 /// Tant que l'image demandée n'est pas prête, la précédente reste affichée.
 final class PhotoNSView: NSView {
     private let viewer: Viewer
+    private let pane: Int
     private let imageLayer = CALayer()
     private var url: URL?
     private var frameShown: Frame?
@@ -30,8 +35,9 @@ final class PhotoNSView: NSView {
     private var mouseDownAt = CGPoint.zero
     private var dragged = false
 
-    init(viewer: Viewer) {
+    init(viewer: Viewer, pane: Int) {
         self.viewer = viewer
+        self.pane = pane
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
@@ -55,8 +61,8 @@ final class PhotoNSView: NSView {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        CATransaction.setCompletionBlock { [viewer] in
-            MainActor.assumeIsolated { viewer.didDisplay(url) }
+        CATransaction.setCompletionBlock { [viewer, pane] in
+            MainActor.assumeIsolated { viewer.didDisplay(url, pane: pane) }
         }
         imageLayer.contents = frame.surface
         place(frame)
@@ -110,10 +116,11 @@ final class PhotoNSView: NSView {
         return min(0, max(view - image, view / 2 - center * image))
     }
 
-    override var acceptsFirstResponder: Bool { true }
+    // Seul le premier volet prend le clavier : le second disparaît en quittant la comparaison.
+    override var acceptsFirstResponder: Bool { pane == 0 }
 
     override func viewDidMoveToWindow() {
-        window?.makeFirstResponder(self)
+        if pane == 0 { window?.makeFirstResponder(self) }
     }
 
     override func keyDown(with event: NSEvent) {
@@ -127,13 +134,13 @@ final class PhotoNSView: NSView {
             case "r" where !event.isARepeat: viewer.decide(.keepJPGAndRAF)
             case "x" where !event.isARepeat: viewer.decide(.delete)
             case "z": viewer.toggleZoom()
+            case "c": viewer.toggleCompare()
             default: super.keyDown(with: event)
             }
         }
     }
 
     override func mouseDown(with event: NSEvent) {
-        window?.makeFirstResponder(self)
         mouseDownAt = event.locationInWindow
         dragged = false
     }

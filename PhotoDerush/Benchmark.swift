@@ -53,6 +53,24 @@ enum Benchmark {
             _ = await measure(pause: .milliseconds(100)) { viewer.toggleZoom() }
         }
         report("zoom 100 % après 1 s", zooms)
+
+        viewer.show(0)
+        _ = await measure(pause: .seconds(1)) { viewer.toggleCompare() }
+        var pairs: [Duration] = []
+        // La photo 1 est déjà dans la première paire : on avance à partir de la 2.
+        for index in 2..<files.count {
+            viewer.show(index - 1)
+            pairs.append(await measure(pause: .milliseconds(500)) { viewer.show(index) })
+        }
+        report("comparaison, paire suivante toutes les 500 ms", pairs)
+        var pairZooms: [Duration] = []
+        for index in stride(from: 1, to: files.count, by: 3) {
+            viewer.show(index)
+            try? await Task.sleep(for: .seconds(1))
+            pairZooms.append(await measure(pause: .milliseconds(300)) { viewer.toggleZoom() })
+            _ = await measure(pause: .milliseconds(100)) { viewer.toggleZoom() }
+        }
+        report("comparaison, zoom après 1 s", pairZooms)
         NSApp.terminate(nil)
     }
 
