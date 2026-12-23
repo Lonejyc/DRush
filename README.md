@@ -88,3 +88,6 @@ Le projet, le dossier et l'identifiant de l'app gardent l'ancien nom `PhotoDerus
 Mises à jour avec [Sparkle](https://sparkle-project.org) ([licence](PhotoDerush/Licenses/LICENSE-Sparkle.txt)).
 
 Polices [Inter](https://github.com/rsms/inter) et [Space Grotesk](https://github.com/floriankarsten/space-grotesk) sous licence SIL OFL ([textes](PhotoDerush/Fonts)). Les images des captures sont des paysages de synthèse. DRush est un projet indépendant, non affilié à Fujifilm.
+
+## Licence
+Code sous **licence MIT** ([`LICENSE`](LICENSE)). Les polices et Sparkle gardent leurs propres licences. Logiciel fourni « tel quel », sans garantie : sauvegarde tes photos avant d'effacer une carte.
