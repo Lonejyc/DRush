@@ -95,7 +95,9 @@ final class Viewer {
         guard photos.count > 1 else { return }
         comparing.toggle()
         pairStart = min(index, photos.count - 2)
-        displayed = [:]
+        // Seul le volet de droite est recréé. Celui de gauche garde son image et ne
+        // la signale pas de nouveau : l'oublier ferait ignorer les choix.
+        displayed[1] = nil
         zoomCenter = nil
         startTiming()
     }
