@@ -1,0 +1,28 @@
+name: PhotoDerush
+options:
+  bundleIdPrefix: local.photoderush
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+packages:
+  DerushCore:
+    path: DerushCore
+targets:
+  PhotoDerush:
+    type: application
+    platform: macOS
+    sources: [PhotoDerush]
+    dependencies:
+      - package: DerushCore
+    info:
+      path: PhotoDerush/Info.plist
+      properties:
+        CFBundleDisplayName: Photo Derush
+        NSRemovableVolumesUsageDescription: Photo Derush lit les photos de la carte SD pour les trier.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.photoderush.app
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_APP_SANDBOX: NO
