@@ -4,9 +4,9 @@ App macOS native pour trier les photos d'une carte SD après un événement.
 
 ## Stack
 
-**Swift + SwiftUI, décodage avec ImageIO, sans dépendance externe.**
+**Swift + SwiftUI, décodage JPEG matériel avec VideoToolbox, sans dépendance externe.**
 
-Pourquoi pas Rust/Tauri : ImageIO décode déjà les JPG avec l'accélération du système, et l'affichage reste natif, sans webview.
+Pourquoi pas Rust/Tauri : le système décode déjà les JPG en matériel (environ 50 ms pour 40 MP, contre 320 ms avec ImageIO), et l'affichage reste natif, sans webview. La carte SD est le facteur limitant (environ 90 Mo/s) : les fichiers sont lus en mémoire bien avant d'être affichés.
 
 ## Contexte constaté (23/12/2026)
 

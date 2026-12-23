@@ -9,13 +9,25 @@
 /* Begin PBXBuildFile section */
 		0B7D4C581C9E341E3AEA0EE5 /* DerushCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9406208887E0A1900E288EE8 /* DerushCore */; };
 		570BA0E41EE283F08EE0F844 /* PhotoDerushApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06C155EB1620E39B09C55FA /* PhotoDerushApp.swift */; };
+		5D6811AEB687D11B2E7A1412 /* FrameCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DECE022FFC38F7B24632C0 /* FrameCache.swift */; };
+		5EB8718155EAAF6D29CE9D89 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B4AD2B2A4B1779EFD8D418 /* ContentView.swift */; };
+		7A66E77CACC1E99E9D5F3CB2 /* ImageDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 857F38E9AC3E40B97631DFAD /* ImageDecoder.swift */; };
+		8648BD975361E1AB324380C6 /* Benchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DF31D2A49322BFAE826B48 /* Benchmark.swift */; };
+		9F1C06BF08CBC001BA5D67DB /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF61499CA2048856A718BF93 /* PhotoView.swift */; };
+		E4DC6BF675A78B0C77A8EC15 /* Viewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24BD483FA6B8DCF413B9B8B /* Viewer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		18B4AD2B2A4B1779EFD8D418 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		68DF31D2A49322BFAE826B48 /* Benchmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Benchmark.swift; sourceTree = "<group>"; };
+		857F38E9AC3E40B97631DFAD /* ImageDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDecoder.swift; sourceTree = "<group>"; };
 		A03668FA890CAB8198CCACB8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A06C155EB1620E39B09C55FA /* PhotoDerushApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDerushApp.swift; sourceTree = "<group>"; };
 		AE1F10037011F1AA3B3CD75A /* DerushCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DerushCore; path = DerushCore; sourceTree = SOURCE_ROOT; };
 		BE4D7DE85F4EF0F12FDD533D /* PhotoDerush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhotoDerush.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C24BD483FA6B8DCF413B9B8B /* Viewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Viewer.swift; sourceTree = "<group>"; };
+		D9DECE022FFC38F7B24632C0 /* FrameCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameCache.swift; sourceTree = "<group>"; };
+		DF61499CA2048856A718BF93 /* PhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,8 +61,14 @@
 		D213479CB95116EFAF9FBFDB /* PhotoDerush */ = {
 			isa = PBXGroup;
 			children = (
+				68DF31D2A49322BFAE826B48 /* Benchmark.swift */,
+				18B4AD2B2A4B1779EFD8D418 /* ContentView.swift */,
+				D9DECE022FFC38F7B24632C0 /* FrameCache.swift */,
+				857F38E9AC3E40B97631DFAD /* ImageDecoder.swift */,
 				A03668FA890CAB8198CCACB8 /* Info.plist */,
 				A06C155EB1620E39B09C55FA /* PhotoDerushApp.swift */,
+				DF61499CA2048856A718BF93 /* PhotoView.swift */,
+				C24BD483FA6B8DCF413B9B8B /* Viewer.swift */,
 			);
 			path = PhotoDerush;
 			sourceTree = "<group>";
@@ -127,7 +145,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8648BD975361E1AB324380C6 /* Benchmark.swift in Sources */,
+				5EB8718155EAAF6D29CE9D89 /* ContentView.swift in Sources */,
+				5D6811AEB687D11B2E7A1412 /* FrameCache.swift in Sources */,
+				7A66E77CACC1E99E9D5F3CB2 /* ImageDecoder.swift in Sources */,
 				570BA0E41EE283F08EE0F844 /* PhotoDerushApp.swift in Sources */,
+				9F1C06BF08CBC001BA5D67DB /* PhotoView.swift in Sources */,
+				E4DC6BF675A78B0C77A8EC15 /* Viewer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -2,9 +2,11 @@ import SwiftUI
 
 @main
 struct PhotoDerushApp: App {
+    @State private var viewer = Viewer()
+
     var body: some Scene {
         Window("Photo Derush", id: "main") {
-            Text("Photo Derush")
+            ContentView(viewer: viewer)
                 .frame(minWidth: 900, minHeight: 600)
         }
     }
