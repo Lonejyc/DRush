@@ -17,10 +17,13 @@ targets:
     info:
       path: PhotoDerush/Info.plist
       properties:
-        CFBundleDisplayName: Photo Derush
-        NSRemovableVolumesUsageDescription: Photo Derush lit les photos de la carte SD pour les trier.
+        CFBundleDisplayName: DRush
+        ATSApplicationFontsPath: "."
+        NSRemovableVolumesUsageDescription: DRush lit les photos de la carte SD pour les trier.
     settings:
       base:
+        PRODUCT_NAME: DRush
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: local.photoderush.app
         SWIFT_VERSION: "6.0"
         CODE_SIGN_STYLE: Manual

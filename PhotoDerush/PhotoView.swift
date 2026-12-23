@@ -44,7 +44,7 @@ final class PhotoNSView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layerUsesCoreImageFilters = true
-        layer?.backgroundColor = NSColor.black.cgColor
+        layer?.backgroundColor = NSColor(DR.bg).cgColor
         layer?.masksToBounds = true
         imageLayer.minificationFilter = .trilinear
         layer?.addSublayer(imageLayer)

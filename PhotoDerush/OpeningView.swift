@@ -14,64 +14,186 @@ struct OpeningView: View {
     @State private var destination: URL?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if cards.isEmpty {
-                ContentUnavailableView(
-                    "Aucune carte", systemImage: "sdcard",
-                    description: Text("Insérez une carte SD contenant un dossier DCIM."))
-            } else {
-                Picker("Carte", selection: $card) {
-                    ForEach(cards) { Text($0.name).tag(Card?.some($0)) }
+        HStack(spacing: 0) {
+            brand
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if cards.isEmpty {
+                        message("sdcard", "Aucune carte", "Insérez une carte SD contenant un dossier DCIM.")
+                        Button("Actualiser", action: detectCards).buttonStyle(DRButton())
+                    } else {
+                        cardPicker
+                        dates
+                        destinationField
+                        startButton
+                    }
                 }
-                dates
-                HStack {
-                    Button("Dossier de destination…", action: chooseDestination)
-                    Text(destination?.path(percentEncoded: false) ?? "Aucun dossier choisi")
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-                Button("Commencer le tri", action: start)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(days.isEmpty || destination == nil)
+                .frame(maxWidth: 520)
+                .padding(32)
+                .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(.center, for: .alignment)
         }
-        .padding(24)
-        .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .font(DR.text(14))
+        .foregroundStyle(DR.textPrimary)
         .onAppear(perform: detectCards)
         .onReceive(volumes(NSWorkspace.didMountNotification)) { _ in detectCards() }
         .onReceive(volumes(NSWorkspace.didUnmountNotification)) { _ in detectCards() }
         .task(id: card) { await scanCard() }
     }
 
+    private var brand: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Logo()
+            Text("Triez la carte, gardez l'essentiel.").foregroundStyle(DR.textSecondary)
+            Spacer()
+            Text("Pendant le tri").font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
+            shortcut("Garder JPG + RAF", "R")
+            shortcut("Garder JPG", "J")
+            shortcut("Supprimer", "X")
+            shortcut("Noir et blanc · Comparer · Zoom", "B · C · Z")
+            shortcut("Photo précédente / suivante", "← →")
+        }
+        .padding(32)
+        .padding(.top, 24)
+        .frame(width: 340)
+        .background(DR.surface)
+    }
+
+    private func shortcut(_ title: String, _ key: String) -> some View {
+        HStack {
+            Text(title).font(DR.text(13))
+            Spacer()
+            Tag(text: key)
+        }
+    }
+
+    private var cardPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            caption("Carte")
+            HStack(spacing: 8) {
+                Menu {
+                    Picker("Carte", selection: $card) {
+                        ForEach(cards) { Text($0.name).tag(Card?.some($0)) }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack {
+                        Label(card?.name ?? "", systemImage: "sdcard")
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                    }
+                    .field()
+                    .contentShape(.rect)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Carte")
+                Button("Actualiser", action: detectCards).buttonStyle(DRButton())
+            }
+        }
+    }
+
     @ViewBuilder private var dates: some View {
         if let scan {
             if scan.photos.isEmpty {
-                Text("Aucune photo sur cette carte.")
+                message("photo", "Aucune photo sur cette carte.", "")
             } else {
-                Text("Dates de prise de vue").font(.headline)
-                List(scan.days, id: \.day) { item in
-                    Toggle(isOn: Binding(
-                        get: { days.contains(item.day) },
-                        set: { if $0 { days.insert(item.day) } else { days.remove(item.day) } }
-                    )) {
-                        Text("\(label(item.day))  —  \(item.count) photo\(item.count > 1 ? "s" : "")")
+                HStack {
+                    caption("Dates à trier")
+                    Spacer()
+                    caption("\(scan.photos(on: days).count) photos sélectionnées")
+                }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(scan.days, id: \.day) { item in
+                            Toggle(isOn: Binding(
+                                get: { days.contains(item.day) },
+                                set: { if $0 { days.insert(item.day) } else { days.remove(item.day) } }
+                            )) {
+                                HStack {
+                                    Text(label(item.day)).font(DR.text(14, .semibold))
+                                    Spacer()
+                                    Text("\(item.count) photo\(item.count > 1 ? "s" : "")")
+                                        .foregroundStyle(DR.textSecondary)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .toggleStyle(DRCheckbox())
+                            .padding(12)
+                            .overlay(alignment: .bottom) { DR.separator.frame(height: 1) }
+                        }
                     }
                 }
-                .frame(minHeight: 200)
+                // Une ligne fait 44 points ; au-delà de cinq dates, la liste défile.
+                .frame(height: CGFloat(min(scan.days.count, 5)) * 44)
+                .background(DR.surface, in: .rect(cornerRadius: 10))
             }
             if scan.orphanRAFCount > 0 {
-                Label(
-                    "\(scan.orphanRAFCount) RAF sans JPG : non affichés, jamais touchés.",
-                    systemImage: "info.circle")
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("RAF sans JPG : non affichés, jamais touchés.").font(DR.text(13, .semibold))
+                        Text("\(scan.orphanRAFCount) fichier(s) RAF sans JPG sur cette carte.")
+                            .font(DR.text(13)).foregroundStyle(DR.textSecondary)
+                    }
+                }
+                .field()
             }
         } else if let scanError {
-            Label(scanError, systemImage: "exclamationmark.triangle")
+            message("exclamationmark.triangle", "Lecture impossible", scanError)
         } else {
-            ProgressView("Lecture de la carte…")
+            VStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Lecture de la carte…")
+            }
+            .frame(maxWidth: .infinity, minHeight: 140)
         }
+    }
+
+    private var destinationField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            caption("Destination")
+            HStack(spacing: 8) {
+                Label(destination?.path(percentEncoded: false) ?? "Aucun dossier choisi", systemImage: "folder")
+                    .foregroundStyle(destination == nil ? DR.textSecondary : DR.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .field()
+                Button("Choisir…", action: chooseDestination)
+                    .buttonStyle(DRButton())
+                    .accessibilityLabel("Choisir le dossier de destination")
+            }
+        }
+    }
+
+    private var startButton: some View {
+        Button(action: start) {
+            HStack(spacing: 10) {
+                Text("Commencer le tri").font(DR.title(19))
+                Text("Entrée").font(DR.text(11, .bold))
+            }
+            .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(DRButton(kind: .primary))
+        .keyboardShortcut(.defaultAction)
+        .disabled(days.isEmpty || destination == nil)
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text).font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
+    }
+
+    private func message(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.largeTitle).foregroundStyle(DR.textSecondary)
+            Text(title).font(DR.title(22))
+            if !detail.isEmpty {
+                Text(detail).foregroundStyle(DR.textSecondary).multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 140)
+        .field()
     }
 
     private func volumes(_ name: Notification.Name) -> NotificationCenter.Publisher {
@@ -115,8 +237,9 @@ struct OpeningView: View {
 
     private func label(_ day: Day) -> String {
         let date = Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day))
-        return date?.formatted(.dateTime.weekday(.wide).day().month(.wide).year()
+        let text = date?.formatted(.dateTime.weekday(.wide).day().month(.wide).year()
             .locale(Locale(identifier: "fr_FR"))) ?? day.description
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     private func chooseDestination() {
@@ -139,5 +262,14 @@ struct OpeningView: View {
     private func start() {
         guard let scan, let destination else { return }
         viewer.open(scan.photos(on: days), destination: destination, card: card)
+    }
+}
+
+private extension View {
+    /// Cadre des champs et des encarts.
+    func field() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(DR.borderStrong))
     }
 }
