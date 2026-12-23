@@ -9,6 +9,9 @@ final class Viewer {
     private(set) var photos: [Photo] = []
     private(set) var destination: URL?
     private(set) var decisions: [String: Decision] = [:]
+    /// Renseigné si un choix n'a pas pu être écrit sur le disque.
+    private(set) var saveError: String?
+    @ObservationIgnored private var store: DecisionStore?
     private(set) var index = 0
     private(set) var comparing = false
     /// Première photo de la paire comparée.
@@ -44,18 +47,21 @@ final class Viewer {
     /// Une photo, ou deux en comparaison.
     var visibleIndices: [Int] { comparing ? [pairStart, pairStart + 1] : [index] }
 
-    func open(_ photos: [Photo], destination: URL? = nil) {
+    func open(_ photos: [Photo], destination: URL? = nil, cardID: String? = nil) {
         self.photos = photos
         self.destination = destination
         urls = photos.map(\.jpg.url)
-        decisions = [:]
+        store = cardID.map { DecisionStore(cardID: $0) }
+        decisions = store?.decisions(for: photos) ?? [:]
+        saveError = nil
         displayed = [:]
         comparing = false
-        index = 0
+        // On reprend à la première photo sans choix.
+        index = photos.firstIndex { decisions[$0.id] == nil } ?? 0
         cache.reset()
         zoomCenter = nil
         startTiming()
-        cache.update(urls: urls, current: 0, direction: 1)
+        cache.update(urls: urls, current: index, direction: 1)
     }
 
     func show(_ newIndex: Int) {
@@ -89,6 +95,12 @@ final class Viewer {
         let photo = photos[target]
         guard photo.allows(decision), displayed.values.contains(photo.jpg.url) else { return }
         decisions[photo.id] = decision
+        do {
+            try store?.set(decision, for: photo)
+            saveError = nil
+        } catch {
+            saveError = "Choix non enregistrés : \(error.localizedDescription)"
+        }
         show(target)
         show(target + 1)
     }

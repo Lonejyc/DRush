@@ -35,6 +35,9 @@ struct CullingView: View {
                     Text(photo.info.summary).monospacedDigit()
                 }
                 Spacer()
+                if let error = viewer.saveError {
+                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
                 Text("\(viewer.index + 1) / \(viewer.photos.count)  ·  \(viewer.decisions.count) triées")
                     .monospacedDigit()
             }
