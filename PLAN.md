@@ -34,6 +34,7 @@ Pourquoi pas Rust/Tauri : le système décode déjà les JPG en matériel (envir
 | Photo précédente / suivante | flèches à l'écran, clic sur une miniature | `←` `→` |
 | Zoom 100 % | clic sur la photo, glisser pour se déplacer | `Z` |
 | Comparer 2 photos (zoom synchronisé) | bouton « Comparer » | `C` |
+| Noir et blanc (aperçu et choix) | bouton « N&B » | `B` |
 
 6. Après un choix, l'app passe à la photo suivante.
 7. « Garder JPG + RAF » est désactivé si la photo n'a pas de RAF.
@@ -52,6 +53,9 @@ Pourquoi pas Rust/Tauri : le système décode déjà les JPG en matériel (envir
 16. « Supprimer » ne fait que marquer la photo : rien n'est effacé avant cette confirmation. Le JPG et le RAF sont alors effacés.
 17. Une photo gardée en « JPG » conserve son RAF sur la carte.
 18. Les photos sans décision et les dates non sélectionnées ne sont jamais touchées.
+
+### Noir et blanc
+21. `B` affiche la photo courante en noir et blanc neutre, et ce réglage est enregistré. Une photo gardée ainsi est copiée en un seul JPG noir et blanc, EXIF conservés. Le RAF et les fichiers de la carte ne sont pas modifiés.
 
 ### Reprise et confidentialité
 19. Les choix sont enregistrés au fur et à mesure dans `~/Library/Application Support`, et retrouvés à la réouverture. Une carte reformatée ne récupère pas d'anciens choix.
@@ -86,4 +90,4 @@ Chaque étape est vérifiée et commitée avant de passer à la suivante. La sup
 
 ## Hors périmètre
 
-Retouche, détection automatique du flou, vidéos, notation par étoiles, distribution de l'app à d'autres Mac.
+Retouche (hors noir et blanc neutre), détection automatique du flou, vidéos, notation par étoiles, distribution de l'app à d'autres Mac.

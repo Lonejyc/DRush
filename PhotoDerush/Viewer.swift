@@ -11,6 +11,8 @@ final class Viewer {
     private(set) var destination: URL?
     private(set) var cardRoot: URL?
     private(set) var decisions: [String: Decision] = [:]
+    /// Photos à voir et à copier en noir et blanc.
+    private(set) var blackAndWhite: Set<String> = []
     /// Renseigné si un choix n'a pas pu être écrit sur le disque.
     private(set) var saveError: String?
     @ObservationIgnored private var store: DecisionStore?
@@ -57,6 +59,7 @@ final class Viewer {
         cardRoot = card?.root
         store = card.map { DecisionStore(cardID: $0.id) }
         decisions = store?.decisions(for: photos) ?? [:]
+        blackAndWhite = store?.blackAndWhite(for: photos) ?? []
         saveError = nil
         displayed = [:]
         comparing = false
@@ -109,14 +112,25 @@ final class Viewer {
         let photo = photos[target]
         guard photo.allows(decision), displayed.values.contains(photo.jpg.url) else { return }
         decisions[photo.id] = decision
+        save(photo)
+        show(target)
+        show(target + 1)
+    }
+
+    /// Bascule la photo courante entre couleur et noir et blanc, sans rien décider.
+    func toggleBlackAndWhite() {
+        guard let photo else { return }
+        blackAndWhite.formSymmetricDifference([photo.id])
+        save(photo)
+    }
+
+    private func save(_ photo: Photo) {
         do {
-            try store?.set(decision, for: photo)
+            try store?.set(decisions[photo.id], blackAndWhite: blackAndWhite.contains(photo.id), for: photo)
             saveError = nil
         } catch {
             saveError = "Choix non enregistrés : \(error.localizedDescription)"
         }
-        show(target)
-        show(target + 1)
     }
 
     func toggleZoom() {

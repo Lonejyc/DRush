@@ -58,15 +58,18 @@ public enum Transfer {
             for file in item.files where !isUnchanged(file) {
                 throw TransferError.sourceChanged(file.url.lastPathComponent)
             }
-            let name = try freeName(for: item.photo, in: destination)
+            // En noir et blanc, le contenu attendu du JPG est la conversion, pas l'original.
+            let converted = try item.blackAndWhite ? convert(item.photo.jpg) : nil
+            let name = try freeName(for: item.photo, converted: converted, in: destination)
             for file in item.files {
                 let final = destination.appending(path: "\(name).\(file.url.pathExtension)")
+                let data = file.url == item.photo.jpg.url ? converted : nil
                 if !FileManager.default.fileExists(atPath: final.path) {
-                    try copyVerified(file, to: final)
+                    try copyVerified(file, data: data, to: final)
                 }
                 // Sinon `freeName` a déjà établi que le contenu est identique.
                 copiedFiles.append(final)
-                sizes.append(file.size)
+                sizes.append(data?.count ?? file.size)
                 done += file.size
                 progress(done)
             }
@@ -76,9 +79,17 @@ public enum Transfer {
             deletions: plan.deletions)
     }
 
+    private static func convert(_ file: FileInfo) throws -> Data {
+        do {
+            return try BlackAndWhite.jpeg(from: Data(contentsOf: file.url))
+        } catch {
+            throw TransferError.system(file.url.lastPathComponent, error.localizedDescription)
+        }
+    }
+
     /// Nom commun au JPG et au RAF : celui d'origine, sinon suffixé `_2`, `_3`…
     /// Un nom convient si les fichiers déjà présents sous ce nom sont identiques aux nôtres.
-    private static func freeName(for photo: Photo, in destination: URL) throws -> String {
+    private static func freeName(for photo: Photo, converted: Data?, in destination: URL) throws -> String {
         let stem = photo.jpg.url.deletingPathExtension().lastPathComponent
         let sources = [photo.jpg.url.pathExtension: photo.jpg, photo.raf?.url.pathExtension ?? "RAF": photo.raf]
         var suffix = 1
@@ -88,6 +99,9 @@ public enum Transfer {
                 let existing = destination.appending(path: "\(name).\(fileExtension)")
                 guard FileManager.default.fileExists(atPath: existing.path) else { return true }
                 guard let source else { return false }
+                if let converted, source.url == photo.jpg.url {
+                    return try hash(existing) == SHA256.hash(data: converted)
+                }
                 return try hash(existing) == hash(source.url)
             }
             if fits { return name }
@@ -96,13 +110,14 @@ public enum Transfer {
     }
 
     /// Écrit dans un fichier temporaire, le relit depuis le disque, puis lui donne son nom.
-    private static func copyVerified(_ file: FileInfo, to final: URL) throws {
+    private static func copyVerified(_ file: FileInfo, data: Data?, to final: URL) throws {
         let name = file.url.lastPathComponent
         let temporary = final.deletingLastPathComponent().appending(path: ".derush-\(UUID().uuidString).tmp")
         defer { try? FileManager.default.removeItem(at: temporary) }
         do {
-            let source = try FileHandle(forReadingFrom: file.url)
-            defer { try? source.close() }
+            // `data` remplace le contenu de l'original quand il a été converti.
+            let source = data == nil ? try FileHandle(forReadingFrom: file.url) : nil
+            defer { try? source?.close() }
             guard FileManager.default.createFile(atPath: temporary.path, contents: nil) else {
                 throw CocoaError(.fileWriteUnknown)
             }
@@ -111,7 +126,11 @@ public enum Transfer {
             _ = fcntl(output.fileDescriptor, F_NOCACHE, 1)
 
             var hasher = SHA256()
-            while let chunk = try source.read(upToCount: 1 << 20), !chunk.isEmpty {
+            if let data {
+                hasher.update(data: data)
+                try output.write(contentsOf: data)
+            }
+            while let chunk = try source?.read(upToCount: 1 << 20), !chunk.isEmpty {
                 hasher.update(data: chunk)
                 try output.write(contentsOf: chunk)
             }

@@ -19,7 +19,8 @@ struct FinishView: View {
     @State private var confirmingDeletion = false
 
     private var plan: SessionPlan {
-        SessionPlan(photos: viewer.photos, decisions: viewer.decisions)
+        SessionPlan(
+            photos: viewer.photos, decisions: viewer.decisions, blackAndWhite: viewer.blackAndWhite)
     }
 
     var body: some View {
@@ -46,10 +47,12 @@ struct FinishView: View {
     @ViewBuilder private var summary: some View {
         let plan = plan
         let withRAF = plan.copies.count { $0.files.count > 1 }
+        let gray = plan.copies.count(where: \.blackAndWhite)
         Text("Récapitulatif").font(.title2)
         Grid(alignment: .leading, verticalSpacing: 6) {
             row("Copier le JPG", "\(plan.copies.count - withRAF) photo(s)")
             row("Copier JPG + RAF", "\(withRAF) photo(s)")
+            if gray > 0 { row("Dont JPG en noir et blanc", "\(gray) photo(s)") }
             row("Volume à copier", plan.bytesToCopy.formatted(.byteCount(style: .file)))
             row("Destination", viewer.destination?.path(percentEncoded: false) ?? "")
             row("Effacer de la carte", "\(plan.deletions.count) photo(s), \(plan.filesToDelete) fichier(s)")

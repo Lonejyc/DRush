@@ -1,4 +1,5 @@
 import AppKit
+import DerushCore
 import SwiftUI
 
 struct PhotoView: NSViewRepresentable {
@@ -14,12 +15,14 @@ struct PhotoView: NSViewRepresentable {
 
     func updateNSView(_ view: PhotoNSView, context: Context) {
         // Lire ces valeurs ici fait suivre leurs changements par SwiftUI.
-        let url = viewer.photos.indices.contains(index) ? viewer.photos[index].jpg.url : nil
+        let photo = viewer.photos.indices.contains(index) ? viewer.photos[index] : nil
+        let url = photo?.jpg.url
         view.render(
             url: url,
             screen: url.flatMap { viewer.cache.frame($0, .screen) },
             full: url.flatMap { viewer.cache.frame($0, .full) },
-            zoomCenter: viewer.zoomCenter)
+            zoomCenter: viewer.zoomCenter,
+            blackAndWhite: photo.map { viewer.blackAndWhite.contains($0.id) } ?? false)
     }
 }
 
@@ -40,6 +43,7 @@ final class PhotoNSView: NSView {
         self.pane = pane
         super.init(frame: .zero)
         wantsLayer = true
+        layerUsesCoreImageFilters = true
         layer?.backgroundColor = NSColor.black.cgColor
         layer?.masksToBounds = true
         imageLayer.minificationFilter = .trilinear
@@ -49,7 +53,7 @@ final class PhotoNSView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func render(url: URL?, screen: Frame?, full: Frame?, zoomCenter: CGPoint?) {
+    func render(url: URL?, screen: Frame?, full: Frame?, zoomCenter: CGPoint?, blackAndWhite: Bool) {
         let frame = zoomCenter == nil ? screen ?? full : full
         guard let frame, let url else {
             if url == nil { imageLayer.contents = nil }
@@ -65,6 +69,7 @@ final class PhotoNSView: NSView {
             MainActor.assumeIsolated { viewer.didDisplay(url, pane: pane) }
         }
         imageLayer.contents = frame.surface
+        imageLayer.filters = blackAndWhite ? [BlackAndWhite.filter()] : nil
         place(frame)
         CATransaction.commit()
     }
@@ -133,6 +138,7 @@ final class PhotoNSView: NSView {
             case "j" where !event.isARepeat: viewer.decide(.keepJPG)
             case "r" where !event.isARepeat: viewer.decide(.keepJPGAndRAF)
             case "x" where !event.isARepeat: viewer.decide(.delete)
+            case "b" where !event.isARepeat: viewer.toggleBlackAndWhite()
             case "z": viewer.toggleZoom()
             case "c": viewer.toggleCompare()
             default: super.keyDown(with: event)

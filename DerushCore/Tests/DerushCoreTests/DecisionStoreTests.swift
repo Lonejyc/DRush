@@ -55,3 +55,20 @@ private func scan(_ card: TemporaryCard) throws -> [Photo] {
     let all = DecisionStore(cardID: "carte", directory: directory).decisions(for: photos)
     #expect(all == [photos[0].id: .keepJPG, photos[1].id: .delete])
 }
+
+@Test func blackAndWhiteIsSavedWithOrWithoutDecision() throws {
+    let card = try TemporaryCard()
+    defer { card.remove() }
+    try card.add("DCIM/100_FUJI/A.JPG")
+    try card.add("DCIM/100_FUJI/B.JPG")
+    let photos = try scan(card)
+    let directory = card.root.appending(path: "sessions")
+
+    var store = DecisionStore(cardID: "carte", directory: directory)
+    try store.set(nil, blackAndWhite: true, for: photos[0])
+    try store.set(.keepJPG, blackAndWhite: true, for: photos[1])
+
+    let reopened = DecisionStore(cardID: "carte", directory: directory)
+    #expect(reopened.blackAndWhite(for: photos) == [photos[0].id, photos[1].id])
+    #expect(reopened.decisions(for: photos) == [photos[1].id: .keepJPG])
+}

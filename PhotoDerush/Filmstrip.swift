@@ -14,7 +14,9 @@ struct Filmstrip: View {
                         Button {
                             viewer.show(index)
                         } label: {
-                            Thumbnail(url: photo.jpg.url, decision: viewer.decisions[photo.id])
+                            Thumbnail(
+                                url: photo.jpg.url, decision: viewer.decisions[photo.id],
+                                blackAndWhite: viewer.blackAndWhite.contains(photo.id))
                                 .border(index == viewer.index ? Color.accentColor : .clear, width: 3)
                         }
                         .buttonStyle(.plain)
@@ -33,6 +35,7 @@ struct Filmstrip: View {
 private struct Thumbnail: View {
     let url: URL
     let decision: Decision?
+    let blackAndWhite: Bool
     @State private var image: CGImage?
 
     var body: some View {
@@ -40,6 +43,7 @@ private struct Thumbnail: View {
             Color.black
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFit()
+                    .grayscale(blackAndWhite ? 1 : 0)
             }
         }
         .frame(width: 96, height: 72)

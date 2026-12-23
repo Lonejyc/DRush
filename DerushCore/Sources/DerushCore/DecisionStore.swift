@@ -4,14 +4,16 @@ import Foundation
 public struct DecisionStore {
     /// Un choix n'est repris que si les fichiers sont restés les mêmes.
     private struct Record: Codable, Equatable {
-        var decision: Decision
+        var decision: Decision?
+        var blackAndWhite: Bool?
         var jpgSize: Int
         var jpgModified: Date
         var rafSize: Int?
         var rafModified: Date?
 
-        init(_ decision: Decision, _ photo: Photo) {
+        init(_ decision: Decision?, _ blackAndWhite: Bool, _ photo: Photo) {
             self.decision = decision
+            self.blackAndWhite = blackAndWhite ? true : nil
             jpgSize = photo.jpg.size
             jpgModified = photo.jpg.modified
             rafSize = photo.raf?.size
@@ -34,15 +36,24 @@ public struct DecisionStore {
 
     public func decisions(for photos: [Photo]) -> [String: Decision] {
         var found: [String: Decision] = [:]
-        for photo in photos {
-            guard let record = records[photo.id], record == Record(record.decision, photo) else { continue }
-            found[photo.id] = record.decision
-        }
+        for photo in photos { found[photo.id] = record(for: photo)?.decision }
         return found
     }
 
-    public mutating func set(_ decision: Decision, for photo: Photo) throws {
-        records[photo.id] = Record(decision, photo)
+    /// Photos à voir et à copier en noir et blanc.
+    public func blackAndWhite(for photos: [Photo]) -> Set<String> {
+        Set(photos.filter { record(for: $0)?.blackAndWhite == true }.map(\.id))
+    }
+
+    private func record(for photo: Photo) -> Record? {
+        guard let record = records[photo.id],
+            record == Record(record.decision, record.blackAndWhite == true, photo)
+        else { return nil }
+        return record
+    }
+
+    public mutating func set(_ decision: Decision?, blackAndWhite: Bool = false, for photo: Photo) throws {
+        records[photo.id] = Record(decision, blackAndWhite, photo)
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(records).write(to: file, options: .atomic)

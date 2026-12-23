@@ -6,6 +6,8 @@ public struct SessionPlan: Sendable {
         public let photo: Photo
         /// Le JPG seul, ou le JPG et le RAF.
         public let files: [FileInfo]
+        /// Le JPG est converti à la copie. Le RAF reste tel quel.
+        public let blackAndWhite: Bool
     }
 
     public let copies: [Copy]
@@ -13,15 +15,17 @@ public struct SessionPlan: Sendable {
     public let deletions: [Photo]
     public let undecidedCount: Int
 
-    public init(photos: [Photo], decisions: [String: Decision]) {
+    public init(photos: [Photo], decisions: [String: Decision], blackAndWhite: Set<String> = []) {
         var copies: [Copy] = []
         var deletions: [Photo] = []
         var undecided = 0
         for photo in photos {
+            let gray = blackAndWhite.contains(photo.id)
             switch decisions[photo.id] {
-            case .keepJPG: copies.append(Copy(photo: photo, files: [photo.jpg]))
+            case .keepJPG: copies.append(Copy(photo: photo, files: [photo.jpg], blackAndWhite: gray))
             case .keepJPGAndRAF:
-                copies.append(Copy(photo: photo, files: [photo.jpg] + (photo.raf.map { [$0] } ?? [])))
+                let files = [photo.jpg] + (photo.raf.map { [$0] } ?? [])
+                copies.append(Copy(photo: photo, files: files, blackAndWhite: gray))
             case .delete: deletions.append(photo)
             case nil: undecided += 1
             }

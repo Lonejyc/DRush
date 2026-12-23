@@ -51,6 +51,9 @@ struct CullingView: View {
         HStack {
             Text(photo.jpg.url.lastPathComponent).fontWeight(.semibold)
             if photo.raf != nil { Text("RAF").font(.caption).padding(.horizontal, 4).border(.secondary) }
+            if viewer.blackAndWhite.contains(photo.id) {
+                Text("N&B").font(.caption).padding(.horizontal, 4).border(.secondary)
+            }
         }
     }
 
@@ -90,6 +93,7 @@ struct CullingView: View {
             ProgressView(value: Double(viewer.decisions.count), total: Double(max(1, viewer.photos.count)))
             HStack(spacing: 12) {
                 if !viewer.comparing { actions(for: viewer.index) }
+                Button("N&B  (B)") { viewer.toggleBlackAndWhite() }
                 Button(viewer.comparing ? "Quitter la comparaison  (C)" : "Comparer  (C)") {
                     viewer.toggleCompare()
                 }
