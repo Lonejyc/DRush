@@ -18,6 +18,11 @@ mkdir "$OUT/stage"
 ditto "$APP" "$OUT/stage/DRush.app"
 ln -s /Applications "$OUT/stage/Applications"
 
+# fond de fenêtre aux couleurs de l'app (1x et 2x réunis dans un TIFF)
+swift "$HERE/background.swift" "$ROOT/PhotoDerush/Fonts" "$OUT"
+mkdir "$OUT/stage/.background"
+tiffutil -cathidpicheck "$OUT/background-1x.png" "$OUT/background-2x.png" -out "$OUT/stage/.background/background.tiff" >/dev/null
+
 # image modifiable, mise en page de la fenêtre (icônes côte à côte), puis compression
 if [ -d "/Volumes/$VOL" ]; then echo "Éjecte d'abord le volume /Volumes/$VOL" >&2; exit 1; fi
 hdiutil create -srcfolder "$OUT/stage" -volname "$VOL" -fs HFS+ -format UDRW -ov "$OUT/rw.dmg" >/dev/null
@@ -29,12 +34,14 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set the bounds of container window to {200, 120, 740, 460}
+    set the bounds of container window to {200, 120, 840, 552}
     set opts to the icon view options of container window
     set arrangement of opts to not arranged
     set icon size of opts to 112
-    set position of item "DRush.app" of container window to {135, 150}
-    set position of item "Applications" of container window to {405, 150}
+    set text size of opts to 12
+    set background picture of opts to file ".background:background.tiff"
+    set position of item "DRush.app" of container window to {170, 210}
+    set position of item "Applications" of container window to {470, 210}
     close
     open
     update without registering applications

@@ -17,7 +17,7 @@
 3. L'app n'est pas notarisée : au premier lancement, macOS la bloque. Autorise-la dans **Réglages Système > Confidentialité et sécurité > Ouvrir quand même**.
 4. Autorise l'accès aux volumes amovibles quand macOS le demande : c'est ta carte SD.
 
-<p align="center"><img src="docs/images/installation.png" alt="La fenêtre d'installation : DRush à glisser sur Applications" width="480"></p>
+<p align="center"><img src="docs/images/installation.png" alt="La fenêtre d'installation : DRush à glisser sur Applications" width="560"></p>
 
 Prérequis : Mac Apple Silicon, macOS 27 ou plus récent. Pour désinstaller : mets `DRush.app` à la corbeille, ainsi que `~/Library/Application Support/PhotoDerush/`.
 
