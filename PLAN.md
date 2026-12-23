@@ -59,7 +59,7 @@ Pourquoi pas Rust/Tauri : le système décode déjà les JPG en matériel (envir
 
 ### Reprise et confidentialité
 19. Les choix sont enregistrés au fur et à mesure dans `~/Library/Application Support`, et retrouvés à la réouverture. Une carte reformatée ne récupère pas d'anciens choix.
-20. Aucun appel réseau.
+20. Aucun appel réseau, hors recherche et téléchargement des mises à jour (Sparkle).
 
 ## Étapes
 

@@ -5,3 +5,5 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 installer/*.dmg
+installer/*.zip
+installer/appcast.xml

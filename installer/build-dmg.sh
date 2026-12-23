@@ -1,5 +1,7 @@
 #!/bin/sh
-# Construit installer/DRush-<version>-arm64.dmg : l'app et un raccourci vers Applications, à glisser-déposer.
+# Construit installer/DRush-<version>-arm64.dmg (l'app et un raccourci vers Applications, à glisser-déposer),
+# puis les fichiers de la mise à jour automatique : le zip de l'app et appcast.xml, signés avec la clé
+# « DRush » du trousseau (generate_keys --account DRush). Les trois fichiers vont dans la release v<version>.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$HERE/.."
@@ -54,3 +56,13 @@ sync
 hdiutil detach "/Volumes/$VOL" >/dev/null
 hdiutil convert "$OUT/rw.dmg" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG" >/dev/null
 echo "Image disque : $DMG"
+
+# mise à jour Sparkle : le build (CFBundleVersion) doit augmenter à chaque version
+mkdir "$OUT/update"
+ZIP="DRush-$VERSION-arm64.zip"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/update/$ZIP"
+"$ROOT/build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast" --account DRush \
+  --download-url-prefix "https://github.com/Lonejyc/DRush/releases/download/v$VERSION/" \
+  -o "$HERE/appcast.xml" "$OUT/update"
+cp "$OUT/update/$ZIP" "$HERE/$ZIP"
+echo "Mise à jour : $HERE/$ZIP et $HERE/appcast.xml"

@@ -7,6 +7,9 @@ options:
 packages:
   DerushCore:
     path: DerushCore
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 targets:
   PhotoDerush:
     type: application
@@ -14,11 +17,17 @@ targets:
     sources: [PhotoDerush]
     dependencies:
       - package: DerushCore
+      - package: Sparkle
     info:
       path: PhotoDerush/Info.plist
       properties:
         CFBundleDisplayName: DRush
-        CFBundleShortVersionString: "1.0.0"
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: "1.1.0"
+        CFBundleVersion: "2"
+        SUFeedURL: https://github.com/Lonejyc/DRush/releases/latest/download/appcast.xml
+        SUPublicEDKey: Riv8fuRt2Y2bXTRuGMX4qwdwr6RYb2ogmJisGnu7Kak=
+        SUEnableAutomaticChecks: true
         ATSApplicationFontsPath: "."
         NSRemovableVolumesUsageDescription: DRush lit les photos de la carte SD pour les trier.
     settings:
