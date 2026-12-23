@@ -5,9 +5,10 @@ import UniformTypeIdentifiers
 
 /// Fausse carte dans un dossier temporaire.
 struct TemporaryCard {
-    let root = URL.temporaryDirectory.appending(path: "derush-\(UUID().uuidString)")
+    let root: URL
 
-    init() throws {
+    init(root: URL = URL.temporaryDirectory.appending(path: "derush-\(UUID().uuidString)")) throws {
+        self.root = root
         try FileManager.default.createDirectory(
             at: root.appending(path: "DCIM"), withIntermediateDirectories: true)
     }

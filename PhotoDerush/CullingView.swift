@@ -4,6 +4,7 @@ import SwiftUI
 /// Écran de tri : photo, actions et bande de miniatures.
 struct CullingView: View {
     let viewer: Viewer
+    @State private var finishing = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +25,7 @@ struct CullingView: View {
             footer
             Filmstrip(viewer: viewer)
         }
+        .sheet(isPresented: $finishing) { FinishView(viewer: viewer) }
     }
 
     private var header: some View {
@@ -92,6 +94,8 @@ struct CullingView: View {
                     viewer.toggleCompare()
                 }
                 .disabled(viewer.photos.count < 2)
+                Button("Terminer…") { finishing = true }
+                    .disabled(viewer.decisions.isEmpty)
             }
         }
         .padding(8)

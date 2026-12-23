@@ -138,6 +138,6 @@ struct OpeningView: View {
 
     private func start() {
         guard let scan, let destination else { return }
-        viewer.open(scan.photos(on: days), destination: destination, cardID: card?.id)
+        viewer.open(scan.photos(on: days), destination: destination, card: card)
     }
 }

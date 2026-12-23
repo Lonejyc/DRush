@@ -5,7 +5,7 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if viewer.photos.isEmpty {
+            if !viewer.isOpen {
                 OpeningView(viewer: viewer)
             } else {
                 CullingView(viewer: viewer)

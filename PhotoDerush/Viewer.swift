@@ -7,7 +7,9 @@ import os
 @MainActor @Observable
 final class Viewer {
     private(set) var photos: [Photo] = []
+    private(set) var isOpen = false
     private(set) var destination: URL?
+    private(set) var cardRoot: URL?
     private(set) var decisions: [String: Decision] = [:]
     /// Renseigné si un choix n'a pas pu être écrit sur le disque.
     private(set) var saveError: String?
@@ -47,11 +49,13 @@ final class Viewer {
     /// Une photo, ou deux en comparaison.
     var visibleIndices: [Int] { comparing ? [pairStart, pairStart + 1] : [index] }
 
-    func open(_ photos: [Photo], destination: URL? = nil, cardID: String? = nil) {
+    func open(_ photos: [Photo], destination: URL? = nil, card: Card? = nil) {
         self.photos = photos
+        isOpen = !photos.isEmpty
         self.destination = destination
         urls = photos.map(\.jpg.url)
-        store = cardID.map { DecisionStore(cardID: $0) }
+        cardRoot = card?.root
+        store = card.map { DecisionStore(cardID: $0.id) }
         decisions = store?.decisions(for: photos) ?? [:]
         saveError = nil
         displayed = [:]
@@ -62,6 +66,14 @@ final class Viewer {
         zoomCenter = nil
         startTiming()
         cache.update(urls: urls, current: index, direction: 1)
+    }
+
+    /// Revient à l'écran d'ouverture. La liste reste en mémoire : l'écran de tri
+    /// peut encore la lire pendant qu'il disparaît.
+    func close() {
+        isOpen = false
+        decisions = [:]
+        cache.reset()
     }
 
     func show(_ newIndex: Int) {
