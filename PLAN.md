@@ -28,11 +28,11 @@ Pourquoi pas Rust/Tauri : le système décode déjà les JPG en matériel (envir
 
 | Action | Souris | Clavier |
 |---|---|---|
-| Garder le JPG | bouton « Garder JPG » | `J` |
-| Garder JPG + RAF | bouton « Garder JPG + RAF » | `R` |
+| Garder le JPG | bouton « Garder JPG » | `D` |
+| Garder JPG + RAF | bouton « Garder JPG + RAF » | `F` |
 | Supprimer | bouton « Supprimer » | `X` |
 | Photo précédente / suivante | flèches à l'écran, clic sur une miniature | `←` `→` |
-| Zoom 100 % | clic sur la photo, glisser pour se déplacer | `Z` |
+| Zoom 100 % | clic sur la photo, glisser pour se déplacer | `Espace` |
 | Comparer 2 photos (zoom synchronisé) | bouton « Comparer » | `C` |
 | Noir et blanc (aperçu et choix) | bouton « N&B » | `B` |
 
@@ -90,4 +90,4 @@ Chaque étape est vérifiée et commitée avant de passer à la suivante. La sup
 
 ## Hors périmètre
 
-Retouche (hors noir et blanc neutre), détection automatique du flou, vidéos, notation par étoiles, distribution de l'app à d'autres Mac.
+Retouche du RAF et retouche locale (la retouche du JPG est décrite dans `PLAN-EDITION.md`), détection automatique du flou, vidéos, notation par étoiles, distribution de l'app à d'autres Mac.

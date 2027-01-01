@@ -6,8 +6,14 @@ import UniformTypeIdentifiers
 
 @testable import DerushCore
 
+private var blackAndWhite: Adjustments {
+    var adjustments = Adjustments()
+    adjustments.blackAndWhite = true
+    return adjustments
+}
+
 /// JPG rouge, avec date et orientation EXIF.
-private func redJPG() -> Data {
+func redJPG() -> Data {
     let context = CGContext(
         data: nil, width: 16, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -24,7 +30,7 @@ private func redJPG() -> Data {
     return data as Data
 }
 
-private func firstPixel(_ data: Data) throws -> [Int] {
+func firstPixel(_ data: Data) throws -> [Int] {
     let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
     let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
     var pixel = [UInt8](repeating: 0, count: 4)
@@ -37,7 +43,7 @@ private func firstPixel(_ data: Data) throws -> [Int] {
 }
 
 @Test func convertsToNeutralGrayAndKeepsSizeAndEXIF() throws {
-    let gray = try BlackAndWhite.jpeg(from: redJPG())
+    let gray = try Develop.jpeg(from: redJPG(), blackAndWhite)
 
     let pixel = try firstPixel(gray)
     #expect(pixel.max()! - pixel.min()! <= 2)
@@ -46,16 +52,17 @@ private func firstPixel(_ data: Data) throws -> [Int] {
     #expect((117...137).contains(pixel[0]))
     let source = try #require(CGImageSourceCreateWithData(gray as CFData, nil))
     let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-    #expect(properties[kCGImagePropertyPixelWidth] as? Int == 16)
-    #expect(properties[kCGImagePropertyPixelHeight] as? Int == 8)
-    #expect(properties[kCGImagePropertyOrientation] as? Int == 8)
+    // Les pixels sont écrits à l'endroit : 16 × 8 tourné d'un quart donne 8 × 16.
+    #expect(properties[kCGImagePropertyPixelWidth] as? Int == 8)
+    #expect(properties[kCGImagePropertyPixelHeight] as? Int == 16)
+    #expect(properties[kCGImagePropertyOrientation] as? Int == 1)
     let exif = try #require(properties[kCGImagePropertyExifDictionary] as? [CFString: Any])
     #expect(exif[kCGImagePropertyExifDateTimeOriginal] as? String == "2026:12:22 20:00:00")
 }
 
 /// Recopier une session ne doit pas créer de doublon `_2`.
 @Test func conversionGivesTheSameBytesEveryTime() throws {
-    #expect(try BlackAndWhite.jpeg(from: redJPG()) == BlackAndWhite.jpeg(from: redJPG()))
+    #expect(try Develop.jpeg(from: redJPG(), blackAndWhite) == Develop.jpeg(from: redJPG(), blackAndWhite))
 }
 
 @Test func blackAndWhiteCopyConvertsOnlyTheJPG() throws {
@@ -71,13 +78,14 @@ private func firstPixel(_ data: Data) throws -> [Int] {
     try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
     let photos = try CardScanner.scan(root: card.root).photos
     let plan = SessionPlan(
-        photos: photos, decisions: [photos[0].id: .keepJPGAndRAF], blackAndWhite: [photos[0].id])
+        photos: photos, decisions: [photos[0].id: .keepJPGAndRAF],
+        adjustments: [photos[0].id: blackAndWhite])
 
     _ = try Transfer.copy(plan, from: card.root, to: destination)
     let receipt = try Transfer.copy(plan, from: card.root, to: destination)
 
     #expect(try FileManager.default.contentsOfDirectory(atPath: destination.path).sorted() == ["A.JPG", "A.RAF"])
-    #expect(try Data(contentsOf: destination.appending(path: "A.JPG")) == BlackAndWhite.jpeg(from: original))
+    #expect(try Data(contentsOf: destination.appending(path: "A.JPG")) == Develop.jpeg(from: original, blackAndWhite))
     #expect(try Data(contentsOf: destination.appending(path: "A.RAF")) == Data("raf A".utf8))
     #expect(try Data(contentsOf: jpg) == original)
     #expect(try Transfer.delete(receipt).deletedFiles == 0)

@@ -4,7 +4,6 @@ import SwiftUI
 /// Écran de tri : miniatures à gauche, photo au centre, décisions à droite.
 struct CullingView: View {
     let viewer: Viewer
-    @State private var finishing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -26,11 +25,21 @@ struct CullingView: View {
                         if !viewer.comparing { navigation }
                     }
                     .padding(compact ? 12 : 24)
-                    if !viewer.comparing { rail(compact: compact) }
+                    if viewer.editing {
+                        EditPanel(viewer: viewer, compact: compact)
+                    } else if !viewer.comparing {
+                        rail(compact: compact)
+                    }
                 }
             }
         }
-        .sheet(isPresented: $finishing) { FinishView(viewer: viewer) }
+        .overlay {
+            if viewer.showingHelp {
+                ShortcutHelp(store: viewer.shortcuts) { viewer.showingHelp = false }
+            }
+        }
+        .background(KeyCatcher(viewer: viewer))
+        .sheet(isPresented: Bindable(viewer).finishing) { FinishView(viewer: viewer) }
     }
 
     // MARK: En-tête
@@ -39,7 +48,8 @@ struct CullingView: View {
         ZStack {
             if let photo = viewer.photo {
                 Text(viewer.comparing
-                    ? "← → changer la photo active · Z zoom synchronisé" : photo.info.summary)
+                    ? "\(key(.previous)) \(key(.next)) changer la photo active · \(key(.zoom)) zoom synchronisé"
+                    : viewer.showingOriginal ? "Original" : photo.info.summary)
                     .font(DR.text(13)).monospacedDigit().foregroundStyle(DR.textSecondary)
                 HStack(spacing: 12) {
                     if viewer.comparing {
@@ -49,12 +59,12 @@ struct CullingView: View {
                     }
                     Spacer()
                     if viewer.comparing {
-                        Button("Fermer (C)") { viewer.toggleCompare() }
+                        Button("Fermer (\(key(.compare)))") { viewer.toggleCompare() }
                             .buttonStyle(DRButton(radius: 6))
                     } else {
                         Text("\(viewer.index + 1) / \(viewer.photos.count) · \(viewer.decisions.count) triées")
                             .font(DR.text(13, .semibold)).monospacedDigit()
-                        Button("Terminer…") { finishing = true }
+                        Button("Terminer…") { viewer.perform(.finish) }
                             .buttonStyle(DRButton(kind: .primary, radius: 6))
                             .disabled(viewer.decisions.isEmpty)
                     }
@@ -72,7 +82,9 @@ struct CullingView: View {
         HStack(spacing: 8) {
             Text(photo.jpg.url.lastPathComponent).font(DR.text(14, .semibold)).lineLimit(1)
             if photo.raf != nil { Tag(text: "RAF") }
-            if viewer.blackAndWhite.contains(photo.id) { Tag(text: "N&B") }
+            let adjustments = viewer.adjustments(of: photo)
+            if adjustments.blackAndWhite { Tag(text: "N&B") }
+            if adjustments.isRetouched { Tag(text: "Retouchée") }
         }
     }
 
@@ -102,6 +114,9 @@ struct CullingView: View {
             }
             ZStack {
                 PhotoView(viewer: viewer, index: index, pane: pane)
+                if index == viewer.index, let size = viewer.cropFrameSize {
+                    CropOverlay(viewer: viewer, frame: size)
+                }
                 if viewer.cache.isUnreadable(photo.jpg.url) {
                     VStack(spacing: 8) {
                         Image(systemName: "photo.badge.exclamationmark").font(.largeTitle)
@@ -167,10 +182,11 @@ struct CullingView: View {
                 // Un peu à l'écart des deux choix qui gardent.
                 .padding(.top, compact ? 0 : 6)
             Spacer(minLength: 8)
-            tool("Noir et blanc", "B") { viewer.toggleBlackAndWhite() }
-            tool("Comparer", "C") { viewer.toggleCompare() }
+            tool("Retoucher", .edit)
+            tool("Noir et blanc", .blackAndWhite)
+            tool("Comparer", .compare)
                 .disabled(viewer.photos.count < 2)
-            tool("Zoom", "Z") { viewer.toggleZoom() }
+            tool("Zoom", .zoom)
         }
         .padding(compact ? 8 : 16)
         .frame(width: compact ? 196 : 288)
@@ -190,9 +206,11 @@ struct CullingView: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Text(decision.key).font(DR.title(14))
+                    Text(key(decision.action)).font(DR.title(14))
                         .foregroundStyle(chosen ? DR.onAccent : color)
-                        .frame(width: compact ? 22 : 32, height: compact ? 22 : 32)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: compact ? 22 : 32)
+                        .frame(height: compact ? 22 : 32)
                         .background(chosen ? color : .clear, in: .rect(cornerRadius: 6))
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(color, lineWidth: 2))
                     Spacer()
@@ -224,7 +242,7 @@ struct CullingView: View {
         }
         .buttonStyle(.plain)
         .disabled(!allowed)
-        .accessibilityLabel("\(title), touche \(decision.key)")
+        .accessibilityLabel("\(title), touche \(key(decision.action))")
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
@@ -244,7 +262,7 @@ struct CullingView: View {
             HStack(spacing: 6) {
                 DecisionMark(decision: decision, size: 12, color: allowed ? nil : DR.textDisabled)
                 Text(title).font(DR.title(14)).lineLimit(1)
-                Text(decision.key).font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
+                Text(key(decision.action)).font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .foregroundStyle(allowed ? DR.textPrimary : DR.textDisabled)
@@ -261,14 +279,18 @@ struct CullingView: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private func tool(_ title: String, _ key: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func tool(_ title: String, _ action: ShortcutAction) -> some View {
+        Button {
+            viewer.perform(action)
+        } label: {
             HStack {
                 Text(title)
                 Spacer()
-                Text(key).font(DR.title(13))
+                Text(key(action)).font(DR.title(13))
             }
         }
         .buttonStyle(DRButton())
     }
+
+    private func key(_ action: ShortcutAction) -> String { viewer.shortcuts.label(action) }
 }

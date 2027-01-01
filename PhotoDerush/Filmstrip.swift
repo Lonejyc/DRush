@@ -19,7 +19,7 @@ struct Filmstrip: View {
                             Thumbnail(
                                 url: photo.jpg.url, size: size,
                                 decision: viewer.decisions[photo.id],
-                                blackAndWhite: viewer.blackAndWhite.contains(photo.id))
+                                adjustments: viewer.adjustments(of: photo))
                                 .overlay {
                                     if index == viewer.index {
                                         RoundedRectangle(cornerRadius: 6)
@@ -47,7 +47,7 @@ struct Thumbnail: View {
     let url: URL
     let size: CGSize
     var decision: Decision?
-    var blackAndWhite = false
+    var adjustments = Adjustments()
     @State private var image: CGImage?
 
     var body: some View {
@@ -56,7 +56,6 @@ struct Thumbnail: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
                     .frame(width: size.width, height: size.height)
-                    .grayscale(blackAndWhite ? 1 : 0)
                     .opacity(decision == .delete ? 0.45 : 1)
             }
         }
@@ -73,21 +72,45 @@ struct Thumbnail: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            if blackAndWhite { Tag(text: "N&B").padding(3) }
+            HStack(spacing: 2) {
+                if adjustments.blackAndWhite { Tag(text: "N&B") }
+                if adjustments.isRetouched {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(DR.textPrimary)
+                        .padding(3)
+                        .background(DR.track, in: .rect(cornerRadius: 4))
+                }
+            }
+            .padding(3)
         }
         .clipShape(.rect(cornerRadius: 6))
         .contentShape(.rect)
-        .task(id: url) { image = await Self.load(url) }
+        .task(id: Source(url: url, adjustments: adjustments)) {
+            // Pendant qu'un curseur bouge, on attend qu'il s'arrête avant de relire le fichier.
+            if image != nil, (try? await Task.sleep(for: .milliseconds(200))) == nil { return }
+            image = await Self.load(url, adjustments)
+        }
     }
 
-    /// Utilise la miniature EXIF, sans lire tout le fichier.
+    private struct Source: Hashable {
+        let url: URL
+        let adjustments: Adjustments
+    }
+
+    /// Utilise la miniature EXIF, sans lire tout le fichier. Un cadre modifié demande la vraie
+    /// image : la miniature EXIF a souvent des bandes noires.
     @concurrent
-    private static func load(_ url: URL) async -> CGImage? {
+    private static func load(_ url: URL, _ adjustments: Adjustments) async -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
+        let key = adjustments.hasGeometry
+            ? kCGImageSourceCreateThumbnailFromImageAlways : kCGImageSourceCreateThumbnailFromImageIfAbsent
+        let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            key: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 216,
+            kCGImageSourceThumbnailMaxPixelSize: adjustments.hasGeometry ? 640 : 216,
         ] as CFDictionary)
+        guard let thumbnail, !adjustments.isNeutral else { return thumbnail }
+        let image = Develop.apply(adjustments, to: CIImage(cgImage: thumbnail), detailScale: 0.05)
+        return PreviewRenderer.context.createCGImage(image, from: image.extent)
     }
 }

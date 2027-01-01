@@ -58,8 +58,8 @@ public enum Transfer {
             for file in item.files where !isUnchanged(file) {
                 throw TransferError.sourceChanged(file.url.lastPathComponent)
             }
-            // En noir et blanc, le contenu attendu du JPG est la conversion, pas l'original.
-            let converted = try item.blackAndWhite ? convert(item.photo.jpg) : nil
+            // Retouché, le contenu attendu du JPG est le rendu, pas l'original.
+            let converted = try item.adjustments.isNeutral ? nil : convert(item.photo.jpg, item.adjustments)
             let name = try freeName(for: item.photo, converted: converted, in: destination)
             for file in item.files {
                 let final = destination.appending(path: "\(name).\(file.url.pathExtension)")
@@ -79,9 +79,9 @@ public enum Transfer {
             deletions: plan.deletions)
     }
 
-    private static func convert(_ file: FileInfo) throws -> Data {
+    private static func convert(_ file: FileInfo, _ adjustments: Adjustments) throws -> Data {
         do {
-            return try BlackAndWhite.jpeg(from: Data(contentsOf: file.url))
+            return try Develop.jpeg(from: Data(contentsOf: file.url), adjustments)
         } catch {
             throw TransferError.system(file.url.lastPathComponent, error.localizedDescription)
         }

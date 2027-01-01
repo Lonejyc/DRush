@@ -1,3 +1,4 @@
+import DerushCore
 import Sparkle
 import SwiftUI
 
@@ -17,6 +18,24 @@ struct PhotoDerushApp: App {
             CommandGroup(after: .appInfo) {
                 Button("Rechercher les mises à jour…") { updater.checkForUpdates(nil) }
             }
+            // La touche est écrite dans le libellé : `KeyCatcher` la traite, et un raccourci
+            // de menu sans modificateur gênerait la saisie dans les autres fenêtres.
+            CommandMenu("Photo") {
+                ForEach(ShortcutAction.groups, id: \.title) { group in
+                    Section(group.title) {
+                        ForEach(group.actions, id: \.self) { action in
+                            Button("\(action.title)   (\(viewer.shortcuts.label(action)))") {
+                                viewer.perform(action)
+                            }
+                            .disabled(!viewer.isOpen || viewer.finishing)
+                        }
+                    }
+                }
+            }
+        }
+        Settings {
+            ShortcutSettingsView(store: viewer.shortcuts)
+                .preferredColorScheme(.dark)
         }
     }
 }

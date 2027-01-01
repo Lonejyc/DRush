@@ -20,8 +20,7 @@ struct FinishView: View {
     @State private var understood = false
 
     private var plan: SessionPlan {
-        SessionPlan(
-            photos: viewer.photos, decisions: viewer.decisions, blackAndWhite: viewer.blackAndWhite)
+        SessionPlan(photos: viewer.photos, decisions: viewer.decisions, adjustments: viewer.edits)
     }
 
     var body: some View {
@@ -64,13 +63,15 @@ struct FinishView: View {
     @ViewBuilder private var summary: some View {
         let plan = plan
         let withRAF = plan.copies.count { $0.files.count > 1 }
-        let gray = plan.copies.count(where: \.blackAndWhite)
+        let gray = plan.copies.count { $0.adjustments.blackAndWhite }
+        let retouched = plan.copies.count { $0.adjustments.isRetouched }
         let files = plan.copies.reduce(0) { $0 + $1.files.count }
         heading("Fin de session")
         VStack(spacing: 0) {
             row("Copier JPG", photos(plan.copies.count - withRAF), mark: .keepJPG)
             row("Copier JPG + RAF", photos(withRAF), mark: .keepJPGAndRAF)
             if gray > 0 { row("     dont noir et blanc", "\(gray)") }
+            if retouched > 0 { row("     dont retouchées", "\(retouched)") }
             row("Volume à copier", "\(size(plan.bytesToCopy)) · \(files) fichier(s)")
             row("Destination", destinationPath)
             row("À effacer (après une confirmation séparée)", photos(plan.deletions.count), mark: .delete)

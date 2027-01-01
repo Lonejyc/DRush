@@ -49,12 +49,21 @@ extension Decision {
         }
     }
 
-    var key: String {
+    var action: ShortcutAction {
         switch self {
-        case .keepJPG: "J"
-        case .keepJPGAndRAF: "R"
-        case .delete: "X"
+        case .keepJPG: .keepJPG
+        case .keepJPGAndRAF: .keepJPGAndRAF
+        case .delete: .delete
         }
+    }
+}
+
+extension Adjustments {
+    /// Retouchée au-delà du seul noir et blanc.
+    var isRetouched: Bool {
+        var other = self
+        other.blackAndWhite = false
+        return !other.isNeutral
     }
 }
 

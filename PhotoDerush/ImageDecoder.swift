@@ -9,6 +9,9 @@ import VideoToolbox
 struct Frame: @unchecked Sendable {
     let buffer: CVPixelBuffer
     let orientation: Int
+    let colorSpace: CGColorSpace
+    /// Grand côté du fichier, avant la réduction à l'écran.
+    let sourceLongSide: Int
 
     var surface: IOSurface {
         unsafeBitCast(CVPixelBufferGetIOSurface(buffer)!.takeUnretainedValue(), to: IOSurface.self)
@@ -63,13 +66,15 @@ enum ImageDecoder {
 
         // La couleur est convertie par le compositeur à partir du profil du fichier.
         let colorSpace = CGImageSourceCreateImageAtIndex(source, 0, nil)?.colorSpace
-            ?? CGColorSpace(name: CGColorSpace.sRGB)
-        if let profile = colorSpace?.copyPropertyList() {
+            ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        if let profile = colorSpace.copyPropertyList() {
             if let surface = CVPixelBufferGetIOSurface(output)?.takeUnretainedValue() {
                 IOSurfaceSetValue(surface, kIOSurfaceColorSpace, profile)
             }
         }
-        return Frame(buffer: output, orientation: orientation)
+        return Frame(
+            buffer: output, orientation: orientation, colorSpace: colorSpace,
+            sourceLongSide: max(width, height))
     }
 
     private static func sample(_ data: Data, _ format: CMVideoFormatDescription) -> CMSampleBuffer? {

@@ -17,12 +17,14 @@ struct PhotoView: NSViewRepresentable {
         // Lire ces valeurs ici fait suivre leurs changements par SwiftUI.
         let photo = viewer.photos.indices.contains(index) ? viewer.photos[index] : nil
         let url = photo?.jpg.url
+        // Suit les changements de retouche.
+        let adjustments = photo.map { viewer.displayedAdjustments(of: $0) } ?? Adjustments()
         view.render(
             url: url,
             screen: url.flatMap { viewer.cache.frame($0, .screen) },
             full: url.flatMap { viewer.cache.frame($0, .full) },
             zoomCenter: viewer.zoomCenter,
-            blackAndWhite: photo.map { viewer.blackAndWhite.contains($0.id) } ?? false)
+            adjustments: adjustments)
     }
 }
 
@@ -34,6 +36,8 @@ final class PhotoNSView: NSView {
     private let imageLayer = CALayer()
     private var url: URL?
     private var frameShown: Frame?
+    /// Dernier aperçu retouché, pour ne pas le recalculer à chaque rafraîchissement.
+    private var developed: (source: CVPixelBuffer, adjustments: Adjustments, frame: Frame)?
     private var zoomCenter: CGPoint?
     private var mouseDownAt = CGPoint.zero
     private var dragged = false
@@ -43,7 +47,6 @@ final class PhotoNSView: NSView {
         self.pane = pane
         super.init(frame: .zero)
         wantsLayer = true
-        layerUsesCoreImageFilters = true
         layer?.backgroundColor = NSColor(DR.bg).cgColor
         layer?.masksToBounds = true
         imageLayer.minificationFilter = .trilinear
@@ -53,12 +56,13 @@ final class PhotoNSView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func render(url: URL?, screen: Frame?, full: Frame?, zoomCenter: CGPoint?, blackAndWhite: Bool) {
-        let frame = zoomCenter == nil ? screen ?? full : full
-        guard let frame, let url else {
+    func render(url: URL?, screen: Frame?, full: Frame?, zoomCenter: CGPoint?, adjustments: Adjustments) {
+        let source = zoomCenter == nil ? screen ?? full : full
+        guard let source, let url else {
             if url == nil { imageLayer.contents = nil }
             return
         }
+        let frame = develop(source, adjustments)
         self.url = url
         self.zoomCenter = zoomCenter
         frameShown = frame
@@ -69,9 +73,18 @@ final class PhotoNSView: NSView {
             MainActor.assumeIsolated { viewer.didDisplay(url, pane: pane) }
         }
         imageLayer.contents = frame.surface
-        imageLayer.filters = blackAndWhite ? [BlackAndWhite.filter()] : nil
         place(frame)
         CATransaction.commit()
+    }
+
+    private func develop(_ source: Frame, _ adjustments: Adjustments) -> Frame {
+        guard !adjustments.isNeutral else { return source }
+        if let developed, developed.source === source.buffer, developed.adjustments == adjustments {
+            return developed.frame
+        }
+        let frame = PreviewRenderer.develop(source, adjustments)
+        developed = (source.buffer, adjustments, frame)
+        return frame
     }
 
     override func layout() {
@@ -121,31 +134,6 @@ final class PhotoNSView: NSView {
         return min(0, max(view - image, view / 2 - center * image))
     }
 
-    // Seul le premier volet prend le clavier : le second disparaît en quittant la comparaison.
-    override var acceptsFirstResponder: Bool { pane == 0 }
-
-    override func viewDidMoveToWindow() {
-        if pane == 0 { window?.makeFirstResponder(self) }
-    }
-
-    override func keyDown(with event: NSEvent) {
-        switch event.specialKey {
-        case .leftArrow: viewer.show(viewer.index - 1)
-        case .rightArrow: viewer.show(viewer.index + 1)
-        default:
-            // Une touche maintenue ne doit pas enchaîner les choix.
-            switch event.charactersIgnoringModifiers?.lowercased() {
-            case "j" where !event.isARepeat: viewer.decide(.keepJPG)
-            case "r" where !event.isARepeat: viewer.decide(.keepJPGAndRAF)
-            case "x" where !event.isARepeat: viewer.decide(.delete)
-            case "b" where !event.isARepeat: viewer.toggleBlackAndWhite()
-            case "z": viewer.toggleZoom()
-            case "c": viewer.toggleCompare()
-            default: super.keyDown(with: event)
-            }
-        }
-    }
-
     override func mouseDown(with event: NSEvent) {
         mouseDownAt = event.locationInWindow
         dragged = false
@@ -165,7 +153,7 @@ final class PhotoNSView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard !dragged else { return }
+        guard !dragged, viewer.cropDraft == nil else { return }
         if viewer.zoomCenter != nil {
             viewer.zoomCenter = nil
             return
