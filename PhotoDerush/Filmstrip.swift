@@ -11,7 +11,7 @@ struct Filmstrip: View {
         let size = compact ? CGSize(width: 68, height: 46) : CGSize(width: 108, height: 72)
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
-                LazyVStack(spacing: 6) {
+                LazyVStack(spacing: 4) {
                     ForEach(Array(viewer.photos.enumerated()), id: \.element.id) { index, photo in
                         Button {
                             viewer.show(index)
@@ -22,8 +22,8 @@ struct Filmstrip: View {
                                 adjustments: viewer.adjustments(of: photo))
                                 .overlay {
                                     if index == viewer.index {
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .strokeBorder(DR.textPrimary, lineWidth: 3)
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .strokeBorder(DR.textPrimary, lineWidth: 1.5)
                                     }
                                 }
                         }
@@ -37,6 +37,7 @@ struct Filmstrip: View {
             .scrollIndicators(.never)
             .frame(width: compact ? 84 : 128)
             .background(DR.surface)
+            .overlay(alignment: .trailing) { DR.separator.frame(width: 1) }
             .onAppear { proxy.scrollTo(viewer.index, anchor: .center) }
             .onChange(of: viewer.index) { _, index in proxy.scrollTo(index, anchor: .center) }
         }
@@ -61,13 +62,13 @@ struct Thumbnail: View {
         }
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .bottom) {
-            if let decision { decision.color.frame(height: 3) }
+            if let decision { decision.color.frame(height: 2) }
         }
         .overlay(alignment: .bottomTrailing) {
             if let decision {
-                DecisionMark(decision: decision, size: 11, color: DR.onAccent)
-                    .padding(3)
-                    .background(decision.color, in: .rect(cornerRadius: 4))
+                DecisionMark(decision: decision, size: 9, color: DR.onAccent)
+                    .padding(2.5)
+                    .background(decision.color, in: .rect(cornerRadius: 2))
                     .padding(4)
             }
         }
@@ -75,15 +76,15 @@ struct Thumbnail: View {
             HStack(spacing: 2) {
                 if adjustments.blackAndWhite { Tag(text: "N&B") }
                 if adjustments.isRetouched {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 9, weight: .bold))
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 9, weight: .medium))
                         .foregroundStyle(DR.textPrimary)
                         .padding(3)
-                        .background(DR.track, in: .rect(cornerRadius: 4))
+                        .background(DR.surfaceRaised, in: .rect(cornerRadius: 3))
                 }
             }
             .padding(3)
         }
-        .clipShape(.rect(cornerRadius: 6))
+        .clipShape(.rect(cornerRadius: 2))
         .contentShape(.rect)
         .task(id: Source(url: url, adjustments: adjustments)) {
             // Pendant qu'un curseur bouge, on attend qu'il s'arrête avant de relire le fichier.

@@ -50,10 +50,10 @@ struct CullingView: View {
                 Text(viewer.comparing
                     ? "\(key(.previous)) \(key(.next)) changer la photo active · \(key(.zoom)) zoom synchronisé"
                     : viewer.showingOriginal ? "Original" : photo.info.summary)
-                    .font(DR.text(13)).monospacedDigit().foregroundStyle(DR.textSecondary)
+                    .font(DR.text(12)).monospacedDigit().foregroundStyle(DR.textSecondary)
                 HStack(spacing: 12) {
                     if viewer.comparing {
-                        Text("Comparaison").font(DR.text(14, .semibold))
+                        Text("Comparaison").font(DR.text(13, .medium))
                     } else {
                         title(photo)
                     }
@@ -63,7 +63,7 @@ struct CullingView: View {
                             .buttonStyle(DRButton(radius: 6))
                     } else {
                         Text("\(viewer.index + 1) / \(viewer.photos.count) · \(viewer.decisions.count) triées")
-                            .font(DR.text(13, .semibold)).monospacedDigit()
+                            .font(DR.text(12)).monospacedDigit().foregroundStyle(DR.textSecondary)
                         Button("Terminer…") { viewer.perform(.finish) }
                             .buttonStyle(DRButton(kind: .primary, radius: 6))
                             .disabled(viewer.decisions.isEmpty)
@@ -74,13 +74,14 @@ struct CullingView: View {
             }
         }
         .foregroundStyle(DR.textPrimary)
-        .frame(height: compact ? 44 : 52)
+        .frame(height: compact ? 40 : 44)
         .background(DR.surface)
+        .overlay(alignment: .bottom) { DR.separator.frame(height: 1) }
     }
 
     private func title(_ photo: Photo) -> some View {
         HStack(spacing: 8) {
-            Text(photo.jpg.url.lastPathComponent).font(DR.text(14, .semibold)).lineLimit(1)
+            Text(photo.jpg.url.lastPathComponent).font(DR.text(13, .medium)).lineLimit(1)
             if photo.raf != nil { Tag(text: "RAF") }
             let adjustments = viewer.adjustments(of: photo)
             if adjustments.blackAndWhite { Tag(text: "N&B") }
@@ -136,8 +137,8 @@ struct CullingView: View {
         .padding(comparing ? 10 : 0)
         .overlay {
             if comparing {
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(active ? DR.textPrimary : DR.separator, lineWidth: active ? 3 : 2)
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(active ? DR.textSecondary : DR.separator, lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }
@@ -154,7 +155,7 @@ struct CullingView: View {
                                 / Double(max(1, viewer.photos.count)))
                     }
             }
-            .frame(height: 6)
+            .frame(height: 2)
             .accessibilityElement()
             .accessibilityLabel("\(viewer.decisions.count) photos triées sur \(viewer.photos.count)")
             arrow("arrow.right", "Photo suivante", offset: 1)
@@ -165,9 +166,13 @@ struct CullingView: View {
         Button {
             viewer.show(viewer.index + offset)
         } label: {
-            Image(systemName: symbol)
+            Image(systemName: symbol).font(.system(size: 14, weight: .light))
+                .frame(width: 32, height: 24)
+                .contentShape(.rect)
         }
-        .buttonStyle(DRButton())
+        .buttonStyle(.plain)
+        .foregroundStyle(offset < 0 && viewer.index == 0 || offset > 0 && viewer.index == viewer.photos.count - 1
+            ? DR.textDisabled : DR.textPrimary)
         .accessibilityLabel(label)
         .disabled(!viewer.photos.indices.contains(viewer.index + offset))
     }
@@ -175,69 +180,55 @@ struct CullingView: View {
     // MARK: Décisions
 
     private func rail(compact: Bool) -> some View {
-        VStack(spacing: compact ? 8 : 12) {
-            decisionCard(.keepJPGAndRAF, "Garder JPG + RAF", height: compact ? 96 : 128, compact: compact)
-            decisionCard(.keepJPG, "Garder JPG", height: compact ? 76 : 108, compact: compact)
-            decisionCard(.delete, "Supprimer", height: compact ? 76 : 108, compact: compact)
-                // Un peu à l'écart des deux choix qui gardent.
-                .padding(.top, compact ? 0 : 6)
+        VStack(spacing: 0) {
+            decisionRow(.keepJPGAndRAF, "Garder JPG + RAF")
+            decisionRow(.keepJPG, "Garder JPG")
+            decisionRow(.delete, "Supprimer")
             Spacer(minLength: 8)
-            tool("Retoucher", .edit)
-            tool("Noir et blanc", .blackAndWhite)
-            tool("Comparer", .compare)
+            DR.separator.frame(height: 1)
+            tool("Retoucher", "slider.horizontal.3", .edit)
+            tool("Noir et blanc", "circle.lefthalf.filled", .blackAndWhite)
+            tool("Comparer", "rectangle.split.2x1", .compare)
                 .disabled(viewer.photos.count < 2)
-            tool("Zoom", .zoom)
+            tool("Zoom", "plus.magnifyingglass", .zoom)
         }
-        .padding(compact ? 8 : 16)
-        .frame(width: compact ? 196 : 288)
-        .background(DR.bg)
+        .padding(.bottom, 8)
+        .frame(width: compact ? 196 : 248)
+        .background(DR.surface)
+        .overlay(alignment: .leading) { DR.separator.frame(width: 1) }
     }
 
-    private func decisionCard(
-        _ decision: Decision, _ title: String, height: CGFloat, compact: Bool
-    ) -> some View {
+    private func decisionRow(_ decision: Decision, _ title: String) -> some View {
         let photo = viewer.photo
         let chosen = photo.map { viewer.decisions[$0.id] == decision } ?? false
         let allowed = photo?.allows(decision) ?? false
-        let color = allowed ? decision.color : DR.textDisabled
-        let shape = RoundedRectangle(cornerRadius: 14)
         return Button {
             viewer.decide(decision)
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    Text(key(decision.action)).font(DR.title(14))
-                        .foregroundStyle(chosen ? DR.onAccent : color)
-                        .padding(.horizontal, 4)
-                        .frame(minWidth: compact ? 22 : 32)
-                        .frame(height: compact ? 22 : 32)
-                        .background(chosen ? color : .clear, in: .rect(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(color, lineWidth: 2))
-                    Spacer()
-                    DecisionMark(decision: decision, size: compact ? 16 : 20, color: color)
+            HStack(spacing: 10) {
+                DecisionMark(decision: decision, size: 13, color: allowed ? nil : DR.textDisabled)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(DR.text(13, chosen ? .medium : .regular)).lineLimit(1)
+                    if !allowed { Text("Pas de RAF").font(DR.text(11)) }
                 }
                 Spacer(minLength: 0)
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(DR.title(compact ? 14 : 19)).lineLimit(1)
-                        if !allowed { Text("Pas de RAF").font(DR.text(12)) }
-                    }
-                    Spacer(minLength: 0)
-                    if chosen {
-                        Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(color)
-                    }
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(decision.color)
                 }
+                Text(key(decision.action)).font(DR.text(11))
+                    .foregroundStyle(allowed ? DR.textTertiary : DR.textDisabled)
+                    .frame(minWidth: 14, alignment: .trailing)
             }
-            .padding(compact ? 10 : 16)
-            .frame(height: height)
+            .padding(.horizontal, 14)
+            .frame(height: 48)
             .foregroundStyle(allowed ? DR.textPrimary : DR.textDisabled)
-            .background(chosen ? decision.fill : DR.surface, in: shape)
-            .overlay {
-                shape.strokeBorder(
-                    chosen ? decision.color : DR.borderControl,
-                    style: StrokeStyle(lineWidth: chosen ? 3 : 2, dash: allowed ? [] : [5, 4]))
+            .background(chosen ? decision.fill : .clear)
+            .overlay(alignment: .leading) {
+                if chosen { decision.color.frame(width: 2) }
             }
-            .contentShape(shape)
+            .overlay(alignment: .bottom) { DR.separator.frame(height: 1) }
+            .contentShape(.rect)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: chosen)
         }
         .buttonStyle(.plain)
@@ -250,7 +241,7 @@ struct CullingView: View {
         let photo = viewer.photos[index]
         let chosen = viewer.decisions[photo.id] == decision
         let allowed = photo.allows(decision)
-        let shape = RoundedRectangle(cornerRadius: 10)
+        let shape = RoundedRectangle(cornerRadius: 6)
         let title = switch decision {
         case .delete: "Supprimer"
         case .keepJPG: "JPG"
@@ -260,17 +251,17 @@ struct CullingView: View {
             viewer.decide(decision, at: index)
         } label: {
             HStack(spacing: 6) {
-                DecisionMark(decision: decision, size: 12, color: allowed ? nil : DR.textDisabled)
-                Text(title).font(DR.title(14)).lineLimit(1)
-                Text(key(decision.action)).font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
+                DecisionMark(decision: decision, size: 11, color: allowed ? nil : DR.textDisabled)
+                Text(title).font(DR.text(12)).lineLimit(1)
+                Text(key(decision.action)).font(DR.text(11)).foregroundStyle(DR.textTertiary)
             }
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .frame(maxWidth: .infinity, minHeight: 30)
             .foregroundStyle(allowed ? DR.textPrimary : DR.textDisabled)
-            .background(chosen ? decision.fill : DR.surfaceRaised, in: shape)
+            .background(chosen ? decision.fill : .clear, in: shape)
             .overlay {
                 shape.strokeBorder(
                     chosen ? decision.color : DR.borderControl,
-                    style: StrokeStyle(lineWidth: 2, dash: allowed ? [] : [4, 3]))
+                    style: StrokeStyle(lineWidth: 1, dash: allowed ? [] : [3, 3]))
             }
             .contentShape(shape)
         }
@@ -279,17 +270,22 @@ struct CullingView: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private func tool(_ title: String, _ action: ShortcutAction) -> some View {
+    private func tool(_ title: String, _ symbol: String, _ action: ShortcutAction) -> some View {
         Button {
             viewer.perform(action)
         } label: {
-            HStack {
-                Text(title)
+            HStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .light)).frame(width: 13)
+                Text(title).font(DR.text(13))
                 Spacer()
-                Text(key(action)).font(DR.title(13))
+                Text(key(action)).font(DR.text(11)).foregroundStyle(DR.textTertiary)
             }
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .contentShape(.rect)
         }
-        .buttonStyle(DRButton())
+        .buttonStyle(.plain)
+        .foregroundStyle(DR.textPrimary)
     }
 
     private func key(_ action: ShortcutAction) -> String { viewer.shortcuts.label(action) }

@@ -21,7 +21,7 @@ struct EditPanel: View {
             DR.separator.frame(height: 1)
             footer.padding(inset)
         }
-        .font(DR.text(13))
+        .font(DR.text(12))
         .foregroundStyle(DR.textPrimary)
         .tint(DR.textPrimary)
         .frame(width: compact ? 248 : 304)
@@ -31,7 +31,7 @@ struct EditPanel: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text(cropping ? "Recadrage" : "Retouche").font(DR.title(17))
+            Text(cropping ? "Recadrage" : "Retouche").font(DR.title(14))
             Spacer()
             if !cropping {
                 Button {
@@ -53,7 +53,7 @@ struct EditPanel: View {
             }
         }
         .padding(.horizontal, inset)
-        .frame(height: 52)
+        .frame(height: 44)
     }
 
     // MARK: Retouche
@@ -123,8 +123,7 @@ struct EditPanel: View {
             row("Angle", String(format: "%+.1f°", viewer.cropDraft?.straighten ?? 0)) {
                 viewer.cropDraft?.straighten = 0
             }
-            Slider(value: straighten, in: -15...15)
-                .accessibilityLabel("Angle de redressement")
+            DRSlider(title: "Angle de redressement", value: straighten, range: -15...15)
         }
         section("Cadre") {
             button("Pivoter de 90°", "") { viewer.rotateCrop() }
@@ -142,8 +141,7 @@ struct EditPanel: View {
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased()).font(DR.text(11, .bold)).kerning(0.8)
-                .foregroundStyle(DR.textTertiary)
+            Text(title).font(DR.text(12, .semibold))
                 .accessibilityAddTraits(.isHeader)
             content()
         }
@@ -171,15 +169,15 @@ struct EditPanel: View {
         let value = viewer.adjustments[keyPath: path]
         return VStack(spacing: 2) {
             row(title, value == 0 ? "0" : format(value)) { viewer.adjust { $0[keyPath: path] = 0 } }
-            Slider(
+            DRSlider(
+                title: title,
                 value: Binding(
                     get: { viewer.adjustments[keyPath: path] },
                     set: { new in viewer.adjust { $0[keyPath: path] = (new * 100).rounded() / 100 } }),
-                in: range
+                range: range
             ) { editing in
                 if editing { viewer.beginGesture() } else { viewer.endGesture() }
             }
-            .accessibilityLabel(title)
         }
     }
 

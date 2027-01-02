@@ -37,7 +37,7 @@ struct FinishView: View {
             case .failed(let message):
                 heading("Échec")
                 VStack(alignment: .leading, spacing: 4) {
-                    Label(message, systemImage: "exclamationmark.triangle").font(DR.text(14, .semibold))
+                    Label(message, systemImage: "exclamationmark.triangle").font(DR.text(13, .medium))
                     Text("Rien n'a été effacé de la carte.")
                 }
                 .alert()
@@ -48,7 +48,7 @@ struct FinishView: View {
                 }
             }
         }
-        .font(DR.text(14))
+        .font(DR.text(13))
         .foregroundStyle(DR.textPrimary)
         .padding(24)
         .frame(width: 560)
@@ -57,7 +57,7 @@ struct FinishView: View {
     }
 
     private func heading(_ title: String) -> some View {
-        Text(title).font(DR.title(26))
+        Text(title).font(DR.title(18))
     }
 
     @ViewBuilder private var summary: some View {
@@ -103,7 +103,7 @@ struct FinishView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(receipt.copiedFiles.isEmpty
                     ? "Rien à copier" : "\(receipt.copiedFiles.count) fichier(s) copié(s) et vérifié(s).")
-                    .font(DR.text(14, .semibold))
+                    .font(DR.text(13, .medium))
                 Text(destinationPath).foregroundStyle(DR.textSecondary).lineLimit(1).truncationMode(.head)
             }
         }
@@ -158,7 +158,7 @@ struct FinishView: View {
     @ViewBuilder private func deleted(_ report: DeletionReport) -> some View {
         heading("Effacement terminé")
         Label("\(report.deletedFiles) fichier(s) effacé(s)", systemImage: "checkmark.circle")
-            .font(DR.text(14, .semibold))
+            .font(DR.text(13, .medium))
         if !report.skipped.isEmpty {
             Text("Laissés sur la carte :")
             ScrollView {
@@ -187,7 +187,7 @@ struct FinishView: View {
             if let mark { DecisionMark(decision: mark, size: 11) }
             Text(label)
             Spacer(minLength: 16)
-            Text(value).font(DR.text(14, .semibold)).monospacedDigit().lineLimit(1).truncationMode(.head)
+            Text(value).font(DR.text(13, .medium)).monospacedDigit().lineLimit(1).truncationMode(.head)
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { DR.separator.frame(height: 1) }
@@ -242,7 +242,7 @@ private extension View {
     func alert() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(DR.errorFill, in: .rect(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(DR.delete))
+            .background(DR.errorFill, in: .rect(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(DR.delete))
     }
 }

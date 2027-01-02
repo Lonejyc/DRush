@@ -34,7 +34,7 @@ struct OpeningView: View {
             }
             .defaultScrollAnchor(.center, for: .alignment)
         }
-        .font(DR.text(14))
+        .font(DR.text(13))
         .foregroundStyle(DR.textPrimary)
         .onAppear(perform: detectCards)
         .onReceive(volumes(NSWorkspace.didMountNotification)) { _ in detectCards() }
@@ -58,6 +58,7 @@ struct OpeningView: View {
         .padding(.top, 24)
         .frame(width: 340)
         .background(DR.surface)
+        .overlay(alignment: .trailing) { DR.separator.frame(width: 1) }
     }
 
     private func shortcut(_ title: String, _ key: String) -> some View {
@@ -112,7 +113,7 @@ struct OpeningView: View {
                                 set: { if $0 { days.insert(item.day) } else { days.remove(item.day) } }
                             )) {
                                 HStack {
-                                    Text(label(item.day)).font(DR.text(14, .semibold))
+                                    Text(label(item.day)).font(DR.text(13, .medium))
                                     Spacer()
                                     Text("\(item.count) photo\(item.count > 1 ? "s" : "")")
                                         .foregroundStyle(DR.textSecondary)
@@ -127,7 +128,7 @@ struct OpeningView: View {
                 }
                 // Une ligne fait 44 points ; au-delà de cinq dates, la liste défile.
                 .frame(height: CGFloat(min(scan.days.count, 5)) * 44)
-                .background(DR.surface, in: .rect(cornerRadius: 10))
+                .background(DR.surface, in: .rect(cornerRadius: 6))
             }
             if scan.orphanRAFCount > 0 {
                 HStack(alignment: .top, spacing: 12) {
@@ -170,10 +171,10 @@ struct OpeningView: View {
     private var startButton: some View {
         Button(action: start) {
             HStack(spacing: 10) {
-                Text("Commencer le tri").font(DR.title(19))
-                Text("Entrée").font(DR.text(11, .bold))
+                Text("Commencer le tri").font(DR.title(14))
+                Text("Entrée").font(DR.text(11))
             }
-            .frame(maxWidth: .infinity, minHeight: 30)
+            .frame(maxWidth: .infinity, minHeight: 24)
         }
         .buttonStyle(DRButton(kind: .primary))
         .keyboardShortcut(.defaultAction)
@@ -186,8 +187,8 @@ struct OpeningView: View {
 
     private func message(_ symbol: String, _ title: String, _ detail: String) -> some View {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.largeTitle).foregroundStyle(DR.textSecondary)
-            Text(title).font(DR.title(22))
+            Image(systemName: symbol).font(.system(size: 28, weight: .light)).foregroundStyle(DR.textSecondary)
+            Text(title).font(DR.title(17))
             if !detail.isEmpty {
                 Text(detail).foregroundStyle(DR.textSecondary).multilineTextAlignment(.center)
             }
@@ -270,6 +271,6 @@ private extension View {
     func field() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(DR.borderStrong))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(DR.borderControl))
     }
 }

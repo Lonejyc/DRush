@@ -171,7 +171,7 @@ struct ShortcutHelp: View {
         ZStack {
             Color.black.opacity(0.6).onTapGesture(perform: close)
             VStack(alignment: .leading, spacing: 16) {
-                Text("Raccourcis").font(DR.title(22))
+                Text("Raccourcis").font(DR.title(16))
                 HStack(alignment: .top, spacing: 32) {
                     column(ShortcutAction.groups.prefix(2))
                     column(ShortcutAction.groups.suffix(2))
@@ -180,8 +180,8 @@ struct ShortcutHelp: View {
                     .font(DR.text(12)).foregroundStyle(DR.textSecondary)
             }
             .padding(24)
-            .background(DR.surface, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DR.borderControl))
+            .background(DR.surface, in: .rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(DR.borderControl))
         }
         .foregroundStyle(DR.textPrimary)
     }
@@ -190,7 +190,7 @@ struct ShortcutHelp: View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(Array(groups), id: \.title) { group in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(group.title).font(DR.text(12, .bold)).foregroundStyle(DR.textSecondary)
+                    Text(group.title).font(DR.text(12, .semibold)).foregroundStyle(DR.textSecondary)
                     ForEach(group.actions, id: \.self) { action in
                         HStack(spacing: 16) {
                             Text(action.title).font(DR.text(13))
