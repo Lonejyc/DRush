@@ -23,8 +23,8 @@ targets:
       properties:
         CFBundleDisplayName: DRush
         CFBundleDevelopmentRegion: fr
-        CFBundleShortVersionString: "1.2.0"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.3.0"
+        CFBundleVersion: "4"
         SUFeedURL: https://github.com/Lonejyc/DRush/releases/latest/download/appcast.xml
         SUPublicEDKey: Riv8fuRt2Y2bXTRuGMX4qwdwr6RYb2ogmJisGnu7Kak=
         SUEnableAutomaticChecks: true

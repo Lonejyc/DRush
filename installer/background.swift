@@ -41,13 +41,13 @@ for scale in [1, 2] {
     context.cgContext.scaleBy(x: 1, y: -1)
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context.cgContext, flipped: true)
 
-    color(0x121212).setFill()
+    color(0x222222).setFill()
     NSRect(origin: .zero, size: size).fill()
     text("DRush", font("Space Grotesk", 34, 9), 0xF2F2F2, y: 50)
     text("Glisse DRush sur Applications", font("Inter", 14, 5), 0xB8B8B8, y: 90)
 
     for x: CGFloat in [170, 470] {
-        box(NSRect(x: x - 88, y: 124, width: 176, height: 196), radius: 16, fill: 0x1B1B1B, border: 0x3D3D3D)
+        box(NSRect(x: x - 88, y: 124, width: 176, height: 196), radius: 16, fill: 0x2C2C2C, border: 0x505050)
         // Gris moyen : le nom écrit par le Finder reste lisible, qu'il soit noir ou blanc.
         box(NSRect(x: x - 68, y: 270, width: 136, height: 28), radius: 6, fill: 0x757575)
     }
@@ -66,7 +66,7 @@ for scale in [1, 2] {
     chevrons.stroke()
 
     text("Premier lancement : Réglages Système › Confidentialité et sécurité › Ouvrir quand même",
-        font("Inter", 11, 5), 0xA3A3A3, y: 360)
+        font("Inter", 11, 5), 0x9E9E9E, y: 360)
 
     NSGraphicsContext.restoreGraphicsState()
     try! bitmap.representation(using: .png, properties: [:])!.write(to: out.appending(path: "background-\(scale)x.png"))

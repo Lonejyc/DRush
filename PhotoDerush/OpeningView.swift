@@ -48,11 +48,11 @@ struct OpeningView: View {
             Text("Triez la carte, gardez l'essentiel.").foregroundStyle(DR.textSecondary)
             Spacer()
             Text("Pendant le tri").font(DR.text(12, .semibold)).foregroundStyle(DR.textTertiary)
-            shortcut("Garder JPG + RAF", "R")
-            shortcut("Garder JPG", "J")
-            shortcut("Supprimer", "X")
-            shortcut("Noir et blanc · Comparer · Zoom", "B · C · Z")
-            shortcut("Photo précédente / suivante", "← →")
+            shortcut("Garder JPG + RAF", key(.keepJPGAndRAF))
+            shortcut("Garder JPG", key(.keepJPG))
+            shortcut("Supprimer", key(.delete))
+            shortcut("N&B · Comparer · Zoom", "\(key(.blackAndWhite)) · \(key(.compare)) · \(key(.zoom))")
+            shortcut("Photo précédente / suivante", "\(key(.previous)) \(key(.next))")
         }
         .padding(32)
         .padding(.top, 24)
@@ -60,6 +60,8 @@ struct OpeningView: View {
         .background(DR.surface)
         .overlay(alignment: .trailing) { DR.separator.frame(width: 1) }
     }
+
+    private func key(_ action: ShortcutAction) -> String { viewer.shortcuts.label(action) }
 
     private func shortcut(_ title: String, _ key: String) -> some View {
         HStack {
